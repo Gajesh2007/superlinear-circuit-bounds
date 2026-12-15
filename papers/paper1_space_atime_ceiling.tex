@@ -1,0 +1,751 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,tabularx}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage[hyphens]{url}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=green!45!black,urlcolor=blue!60!black]{hyperref}
+
+\setlist[itemize]{itemsep=2pt,topsep=4pt}
+\setlist[enumerate]{itemsep=2pt,topsep=4pt}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{proposition}[lemma]{Proposition}
+\newtheorem{corollary}[lemma]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[lemma]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[lemma]{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Id}{\mathrm{Id}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\poly}{\operatorname{poly}}
+\newcommand{\polylog}{\operatorname{polylog}}
+\newcommand{\SPACE}{\mathrm{SPACE}}
+\newcommand{\ATIME}{\mathrm{ATIME}}
+\newcommand{\PTIME}{\oplus\mathrm{TIME}}
+\newcommand{\SIZE}{\mathrm{SIZE}}
+\newcommand{\ACzero}{\mathrm{AC}^0}
+\newcommand{\PARITY}{\mathrm{PARITY}}
+\newcommand{\SWAP}{\mathrm{SWAP}}
+\newcommand{\EVAL}{\mathrm{EVAL}}
+\newcommand{\Own}{\mathrm{Own}}
+\newcommand{\PASS}{\mathrm{PASS}}
+\newcommand{\hdr}{\mathrm{hdr}}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\ceil}[1]{\left\lceil #1 \right\rceil}
+\newcommand{\floor}[1]{\left\lfloor #1 \right\rfloor}
+
+\title{\vspace{-2.5em}\Large\textbf{Hitting the 2D-Grid Ceiling in Distributed Diagonalization\\
+via Symmetric Free-Fermion Telescoping}}
+
+\author{Gajesh Naik\thanks{Research conducted with Gemini 4 Neon and GPT-6.3-Astra. Standalone verification suites \texttt{verify\_paper1.py} and \texttt{verify\_beyond\_half.py} (in \texttt{verification/}) pass under \texttt{python3 -B -W error}.}\\
+\small (with Gemini 4 Neon and GPT-6.3-Astra)}
+
+\date{December 15, 2026}
+
+\begin{document}
+\maketitle
+\vspace{-1.4em}
+
+\begin{abstract}
+\noindent We push distributed clique diagonalization---recently introduced by Williams~\cite{Wil26} to obtain elementary superlinear Boolean circuit lower bounds in $\SPACE[O(n)]$ and $\ATIME[O(n)]$---to its \textbf{exact 2D-grid architectural ceiling}, unconditionally and with an entirely self-contained $\F_2$ proof. Building on the free-fermion crossing decomposition of Khoruzhii~\cite{Kho26} and its shifted integral refinement by OpenAI~\cite[Theorem~4.1]{Ope26b} (grounded in Kac--Wang free-fermion vertex superalgebras~\cite{KW94}), we give a self-contained $25$-line sign-free $\F_2$ derivation via elementary canonical anticommutation operators and Wick normal ordering, an explicit block-diagonal Pascal-involution inverse $C^{-1} = P_{\mathrm{blk}}^\top P_{\mathrm{blk}} \pmod 2$, and a $3$-line midpoint-rule bound $\log_2 D(E) < \frac{\pi}{\sqrt{3}\ln 2}\sqrt{E}$ with zero additive error. Telescoping consecutive shifted factorizations via $\widetilde{\Delta}_s := (C^{-1}\otimes \Id)(P_s + P_{s-1}) = (C^{-1}\otimes \Id)(Q_{s-1} + Q_s) \pmod 2$ yields crossing-square layers whose row-cut and column-cut ranks \textbf{simultaneously saturate the Euclidean circle $\rho_{\mathrm{row}}^2 + \rho_{\mathrm{col}}^2 = 1$ symmetrically} on a plain $g \times g$ square grid. Combining \emph{Symmetric Free-Fermion Telescoping} with a capped dynamic dyadic integer-sqrt cut budget, optimal slowly growing $2q$-th moment conditional-expectation derandomization ($q^* = \ceil{2\log_2\log_2 n}$), a balanced binary XOR-tree for internal rectangles, and amortized sequential-tape binary counters, we prove:
+\begin{enumerate}[itemsep=1pt,topsep=3pt]
+    \item \textbf{Single-Language $\SPACE[O(n)]$ Ceiling (Theorem~\ref{thm:space}):} One explicit language $U_n \in \SPACE[O(n)]$ requires fan-in-2 Boolean circuit size $\Omega\!\left(n\sqrt{\frac{\log n}{\log\log n}}\right)$, improving~\cite{Wil26} ($\gamma < 0.0740$) and matching the architectural ceiling of 2D-grid distributed diagonalization up to a constant factor (Proposition~\ref{prop:tight}).
+    \item \textbf{Single-Language $\ATIME[O(n)]$ Record (Theorem~\ref{thm:atime}):} One explicit language $\tilde{U}_n \in \ATIME[O(n)]$ requires circuit size $\Omega\!\left(n\frac{\sqrt{\log n}}{\log\log n}\right)$, improving~\cite{Wil26} ($\gamma = 1/66$) by over $32\times$ in the exponent and resolving the first half of~\cite[Open Question~2]{Wil26} for a single language.
+    \item \textbf{Full Size--Cutwidth Pareto Frontier (Theorem~\ref{thm:thm2}):} For every constructible power of two $R \in [C\log n, \frac{1}{12}\sqrt{n}]$, an explicit language $W_n^{(R)} \in \SPACE[O(n)] \cap \ATIME[O(n)]$ requires size $\Omega(Rn/\log n)$ or cutwidth $\Omega(n/R)$; at $R = \Theta(\sqrt{n})$ this gives size $\Omega(n^{3/2}/\log n)$ or cutwidth $\Omega(\sqrt{n})$.
+    \item \textbf{Parity-Time Sweep (Theorem~\ref{thm:ptime}):} Via parity-tree flattening and a Phase-1 bit-major $\ell \times R$ transpose, every $\gamma < 1/2$ separates random-access $\PTIME_{\mathrm{RATM}}$ in time $O(n(\log n)^\gamma)$ and sequential $\PTIME_{\mathrm{multi}}$ in time $O(n(\log n)^{\gamma+1})$ from $\SIZE(c_\gamma n(\log n)^\gamma)$, while every constructible $f(n) = \omega(1)$ separates $\PTIME_{\mathrm{RATM}}$ in time $O(n f(n))$ from $\SIZE(O(n))$.
+    \item \textbf{Matching $\gamma = 1/2$ Barriers (Theorems~\ref{thm:hahn}--\ref{thm:hastad}):} Five sharp obstructions explain why $\gamma = 1/2$ is a structural wall: (i) a $6$-line Hahn--Banach theorem capping every $m$-axis grid ($m \ge 2$) of 2D crossing squares at $\gamma \le 1/2$; (ii) a global Euclidean spectral wall $\sum_{j=1}^t \rho_j^2 \ge 1$ for all $t$-cubes ($t \ge 2$), strengthening~\cite[Theorem~5]{Wil26}; (iii) an elementary slice-rank wall on $3$-partition affine-plane hexagons plus $\min_{A,B}\rank(\SWAP_N - A\otimes B) = \binom{N}{2}$ over arbitrary fields; (iv) a trace obstruction proving doubly-nilpotent $q$-symbol splits exist \emph{only if} $\operatorname{char}(\F) \mid q$; and (v) an alternation tradeoff $O(n/\log g(n) + \log^2 n)$ in $\ATIME[O(n g(n))]$ paired with a black-box H\aa stad bound $k = \Omega(n/\log T)$.
+\end{enumerate}
+\end{abstract}
+
+\section{Introduction and Summary of Results}
+
+For decades, the strongest unconditional lower bounds on unrestricted fan-in-2 Boolean circuits for explicit functions remained linear, culminating in $3.1n - o(n)$~\cite{LY22} and subsequent $3.5n$--$4.5n$ refinements. In late 2026, OpenAI~\cite{Ope26c} broke the linear barrier in $\mathrm{P}$ (for Element Distinctness) via Strassen's asymptotic spectrum of tensors~\cite{Str88} and its Euclidean geometry~\cite{Ope26b}. Shortly thereafter, Ryan Williams~\cite{Wil26} distilled ideas from~\cite{Ope26a,Ant26,Ope26c} into \emph{distributed clique diagonalization}, proving elementary superlinear circuit lower bounds in $\SPACE[O(n)]$ and $\ATIME[O(n)]$ without asymptotic spectra: $\Omega(n(\log n)^{1/88})$ in Theorem~1, $\Omega(n(\log n)^\gamma)$ for every $\gamma < \log_2(20/19) \approx 0.0740$ in Theorem~3, and $\Omega(n(\log n)^{1/88})$ (sharpened to $1/66$ in Open Question~2) in $\ATIME[O(n)]$ in Theorem~4, alongside a low-cutwidth warm-up (Theorem~2) and a $t$-cube single-step barrier $\binom{t-1}{\floor{t/2}}/2^{t-1} \sim \sqrt{2/(\pi t)}$ (Theorem~5).
+
+\paragraph{Attribution and New Contributions.}
+The crossing primitive at the core of our upper-frontier results rests on the free-fermion crossing decomposition of Kirill Khoruzhii~\cite[Sections~3--4]{Kho26} and its shifted integral refinement $P_s + Q_s = C \otimes \Id$ by OpenAI~\cite[Theorem~4.1 (Shifted crossing)]{Ope26b}, building on Kac--Wang free-fermion vertex superalgebras~\cite{KW94}. Crucially,~\cite{Ope26b} uses $P_s + Q_s = C \otimes \Id$ as a two-term binary split for fixed shift $s$ to establish CAT(0) geometry inside Strassen's asymptotic spectrum. Here we turn that identity into a completely self-contained, zero-spectrum $\F_2$ algorithmic engine for Williams's distributed clique diagonalization~\cite{Wil26}, introducing the following new mathematical and algorithmic ingredients:
+\begin{itemize}
+    \item \textbf{Sign-free $\F_2$ proof and Symmetric Free-Fermion Telescoping (Section~\ref{sec:ff}):} We prove $P_s + Q_s = C \otimes \Id \pmod 2$ from scratch in $25$ lines over $\F_2$ (eliminating all superalgebra signs), observe the exact block-diagonal Pascal-involution inverse $C^{-1} = P_{\mathrm{blk}}^\top P_{\mathrm{blk}} \pmod 2$ and boundary vanishing $P_{-2H-1} = Q_{2H+1} = 0$, prove a $3$-line constant-free midpoint-rule bound $\log_2 D(E) < c\sqrt{E}$, and introduce the \emph{telescoping difference layers} $\widetilde{\Delta}_s := (C^{-1}\otimes \Id)(P_s + P_{s-1}) = (C^{-1}\otimes \Id)(Q_{s-1} + Q_s) \pmod 2$. Unlike Williams's binary split (which wastes $50\%$ of width savings) or single-bit nilpotent linear pencils (whose symmetric midpoint ratio is $H_2(1/4) \approx 0.8113$, giving only $\gamma \approx 0.3017$ symmetrically), $\widetilde{\Delta}_s$ saturates $\rho_{\mathrm{row}}^2 + \rho_{\mathrm{col}}^2 = 1$ \emph{symmetrically} ($\rho_{\mathrm{row}} = \rho_{\mathrm{col}} = 1/\sqrt{2}$) on a plain $g \times g$ square grid via double Jensen concavity and a capped dynamic dyadic integer-sqrt budget.
+    \item \textbf{Single-language $\SPACE[O(n)]$ and $\ATIME[O(n)]$ algorithms (Sections~\ref{sec:space}--\ref{sec:atime}):} Symmetric contraction removes asymmetric ladder prefactor losses, pushing a single $\SPACE[O(n)]$ language to $\Omega\bigl(n\sqrt{\log n / \log\log n}\bigr)$ (tight up to $O(1)$ for any 2D-grid diagonalizer). For $\ATIME[O(n)]$, combining optimal $2q$-th moment conditional-expectation derandomization at $q^*(n) = \ceil{2\log_2\log_2 n}$, a balanced binary XOR-tree for internal rectangles ($O(\log^2 n)$ alternating time), and amortized sequential-tape binary counters yields a single $\ATIME[O(n)]$ language at $\Omega\bigl(n\sqrt{\log n} / \log\log n\bigr)$.
+    \item \textbf{Complete sweep of~\cite{Wil26} and matching $\gamma = 1/2$ walls (Sections~\ref{sec:thm2}--\ref{sec:barriers}):} We generalize Williams's Theorem~2 across the full Pareto curve $R \in [C\log n, \frac{1}{12}\sqrt{n}]$ inside $\SPACE[O(n)] \cap \ATIME[O(n)]$, sweep random-access $\PTIME_{\mathrm{RATM}}$ and sequential $\PTIME_{\mathrm{multi}}$ via parity-tree flattening and a Phase-1 bit-major transpose, and prove five sharp barriers showing why $\gamma = 1/2$ cannot be broken by any multi-axis 2D-square mixture, any $t$-cube axis-merging scheme, uniform $3$-partition affine-plane hexagons, non-binary linear pencils, or black-box parity-sum evaluation.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.95cm}>{\raggedright\arraybackslash}p{4.25cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Benchmark in~\cite{Wil26}} & \textbf{Williams (Dec 13, 2026)} & \textbf{This Paper (Self-Contained, Verified)} \\
+\midrule
+Thm.~1 \& Thm.~3 ($\SPACE[O(n)]$) &
+Thm.~1: $\Omega(n(\log n)^{1/88})$; Thm.~3: $\forall \gamma < \log_2(20/19) \approx 0.0740$ &
+\textbf{Theorem~\ref{thm:space}:} Single language $\Omega\!\left(n\sqrt{\frac{\log n}{\log\log n}}\right)$ --- \textbf{tight up to $O(1)$} for 2D-grid compression (Prop.~\ref{prop:tight}). \\
+\addlinespace[3pt]
+Thm.~4 \& OQ~\#2 ($\ATIME[O(n)]$) &
+Thm.~4: $\Omega(n(\log n)^{1/88})$; OQ~\#2 remark: $1/66 \approx 0.0152$ &
+\textbf{Theorem~\ref{thm:atime}:} Single language $\Omega\!\left(n\frac{\sqrt{\log n}}{\log\log n}\right)$ (fixed-$q$: $0.1934$ at $q{=}1$, $0.3959$ at $q{=}10$, $0.4861$ at $q{=}100$). \\
+\addlinespace[3pt]
+Thm.~2 (Low-cutwidth warm-up) &
+$\SPACE[O(n)]$: size $\Omega(n^{4/3}/\log n)$ OR cw $\Omega(n^{2/3})$ ($R = n^{1/3}$) &
+\textbf{Theorem~\ref{thm:thm2}:} $\SPACE[O(n)] \cap \ATIME[O(n)]$, $\forall R \in [C\log n, \frac{1}{12}\sqrt{n}]$: size $\Omega(Rn/\log n)$ OR cw $\Omega(n/R)$; at $R = \Theta(\sqrt{n})$: $\Omega(n^{3/2}/\log n)$ OR cw $\Omega(\sqrt{n})$. \\
+\addlinespace[3pt]
+$\PTIME$ classes (Flattening) &
+Not stated &
+\textbf{Theorem~\ref{thm:ptime}:} $\forall \gamma < 1/2$, $\PTIME_{\mathrm{RATM}}[O(n(\log n)^\gamma)] \not\subseteq \SIZE(c_\gamma n(\log n)^\gamma)$, $\PTIME_{\mathrm{multi}}[O(n(\log n)^{\gamma+1})] \not\subseteq \SIZE(c_\gamma n(\log n)^\gamma)$, and $\forall f = \omega(1)$, $\PTIME_{\mathrm{RATM}}[O(n f(n))] \not\subseteq \SIZE(O(n))$. \\
+\addlinespace[3pt]
+Thm.~5 \& OQ~\#1 (Beyond $\gamma = 1/2$) &
+Single-step $t$-cube bound $\binom{t-1}{\floor{t/2}}/2^{t-1} \sim \sqrt{2/(\pi t)}$ (allows $\gamma_3 = 0.631$) &
+\textbf{Theorems~\ref{thm:hahn}--\ref{thm:trace}:} Hahn--Banach $m$-axis 2D-square ceiling ($\gamma \le 1/2$); global Euclidean spectral wall $\sum_{j=1}^t \rho_j^2 \ge 1$ ($\gamma \le 1/2$ for all $t \ge 2$); elementary hexagon slice-rank wall \& $\min\rank(\SWAP_N - A\otimes B) = \binom{N}{2}$; trace wall $\operatorname{char}(\F) \mid q$. \\
+\addlinespace[3pt]
+OQ~\#2 Part~2 \& OQ~\#3 (Alternations / $\mathrm{NP}$) &
+$\Theta(n)$ alternations at $T = O(n)$; $\mathrm{P}/\mathrm{NP}$ open &
+\textbf{Theorem~\ref{thm:hastad}:} $O(n/\log g(n) + \log^2 n)$ alternations in $\ATIME[O(n g(n))]$; black-box/oracle H\aa stad bound $k = \Omega(n/\log T)$; width wall $w_L \ge \Omega(\lambda R^2) \to \infty$. \\
+\bottomrule
+\end{tabularx}
+\caption{Complete comparison of Williams~\cite{Wil26} against the theorems proved and verified in this paper.}
+\label{tab:sweep}
+\end{table}
+
+\section{Self-Contained \texorpdfstring{$\F_2$}{F2} Symmetric Free-Fermion Telescoping}
+\label{sec:ff}
+
+In this section we prove our crossing primitive from scratch over $\F_2$ using elementary linear algebra and binomial identities. All signs disappear in characteristic~$2$.
+
+\subsection{Sign-Free \texorpdfstring{$\F_2$}{F2} Canonical Anticommutation Operators and Wick Identity}
+
+Let $V$ be the $\F_2$-vector space spanned by basis vectors $|S\rangle$ indexed by finite subsets $S \subset \Z_{\ge 0}$. Assign each basis state $S$ its half-integer \emph{energy}
+\[
+  h(S) \;:=\; \sum_{i \in S}\!\left(i + \frac{1}{2}\right) \;\in\; \frac{1}{2}\Z_{\ge 0},
+\]
+and set $\mathcal{F}_{\le H} := \{S \subset \Z_{\ge 0} : h(S) \le H\}$ and $D(H) := |\mathcal{F}_{\le H}|$ (with $D(H) = 0$ for $H < 0$). Notice $2h(S) = \sum_{i\in S}(2i+1)$ bijects $\mathcal{F}_{\le H}$ with partitions of integers $\le 2H$ into distinct odd parts.
+
+For each mode $r \ge 0$, define $\F_2$-linear \emph{creation} and \emph{annihilation} operators $c_r, a_r : V \to V$ by
+\[
+  c_r |S\rangle \;:=\; \1_{r \notin S}\,|S \cup \{r\}\rangle, \qquad a_r |S\rangle \;:=\; \1_{r \in S}\,|S \setminus \{r\}\rangle.
+\]
+Direct inspection on every basis vector $|S\rangle$ verifies the sign-free canonical relations over $\F_2$:
+\[
+  c_r c_s = c_s c_r, \qquad a_r a_s = a_s a_r, \qquad c_r^2 = a_r^2 = 0, \qquad [a_r, c_s] := a_r c_s + c_s a_r = \1_{r=s}\,\Id \qquad (\forall r, s \ge 0).
+\]
+For any $b \in \Z$ and $j \in \Z_{\ge 0}$, define the \emph{Hasse divided derivative} $\partial_z^{(j)} z^b := \binom{b}{j} z^{b-j} \pmod 2$, where $\binom{b}{j} := [v^j](1+v)^b \in \Z$ is reduced modulo~$2$ (by Lucas's theorem~\cite{Luc78}, $\binom{b}{j} \equiv [(j \,\&\, b) = j]$ for $b \ge 0$, and $\binom{-r-1}{j} = (-1)^j\binom{r+j}{j} \equiv \binom{r+j}{j} \pmod 2$ for $r \ge 0$). Define the formal Laurent fields
+\begin{align*}
+  \psi_+(z) &:= \sum_{r \ge 0} c_r z^r, & \psi_-(z) &:= \sum_{r \ge 0} a_r z^{-r-1}, \\
+  \psi_{j,\pm}(z) &:= \partial_z^{(j)} \psi_\pm(z), & \psi_j(z) &:= \psi_{j,+}(z) + \psi_{j,-}(z).
+\end{align*}
+For any finite $I \subset \Z_{\ge 0}$, define the \emph{normal-ordered field} (order-independent over $\F_2$ because $\psi_{i,+}$ commute pairwise and $\psi_{i,-}$ commute pairwise):
+\[
+  Y_I(z) \;:=\; :\!\prod_{i \in I} \psi_i(z)\!: \;:=\; \sum_{D \subseteq I} \left(\prod_{i \in I \setminus D} \psi_{i,+}(z)\right)\left(\prod_{i \in D} \psi_{i,-}(z)\right).
+\]
+In $\psi_{j,+}(z)$, $c_r$ carries $z^{r-j}$ and shifts energy by $r + \frac{1}{2} = (r-j) + j + \frac{1}{2}$; in $\psi_{j,-}(z)$, $a_r$ carries $z^{-r-1-j}$ and shifts energy by $-(r + \frac{1}{2}) = (-r-1-j) + j + \frac{1}{2}$. Hence every coefficient $[z^b] Y_I(z)$ shifts energy by exact $b + h(I)$. For $k \ge 1$, denote the formal Laurent expansions of $(z+w)^{-k}$ in $w/z$ and $z/w$ over $\F_2$ by
+\[
+  \iota_{z,w}\!\left(\frac{1}{(z+w)^k}\right) := \sum_{t \ge 0} \binom{t+k-1}{k-1} z^{-t-k} w^t, \qquad \iota_{w,z}\!\left(\frac{1}{(z+w)^k}\right) := \sum_{t \ge 0} \binom{t+k-1}{k-1} w^{-t-k} z^t.
+\]
+Clearly $(z+w)^k \cdot \iota_{z,w}((z+w)^{-k}) = 1$ in $\F_2[[w/z]][z,z^{-1}]$ and $(z+w)^k \cdot \iota_{w,z}((z+w)^{-k}) = 1$ in $\F_2[[z/w]][w,w^{-1}]$.
+
+\begin{lemma}[Sign-Free $\F_2$ Free-Fermion Crossing Identity; cf.~\cite{Kho26,Ope26b}]
+\label{lem:wick}
+Let $I, J \subset \Z_{\ge 0}$ be nonempty finite subsets with $|I| = |J| = m \ge 1$, and put $L := h(I) + h(J) - 1 \in \Z_{\ge 0}$. Then as formal operator-valued Laurent series over $\F_2$,
+\begin{align*}
+  (z + w)^L \Big(Y_I(z) Y_J(w) + Y_J(w) Y_I(z)\Big) &\;=\; C_{IJ} \sum_{s \in \Z} z^{-s-1} w^s\,\Id \pmod 2, \\
+  C_{IJ} &\;:=\; \det\!\left[\binom{i+j}{i}\right]_{i \in I,\, j \in J} \pmod 2.
+\end{align*}
+\end{lemma}
+
+\begin{proof}
+Using $[a_r, c_r] = \Id$, $\binom{-r-1}{i} \equiv \binom{r+i}{i} \pmod 2$, the identity $\binom{r+i}{i}\binom{r}{j} = \binom{i+j}{i}\binom{r+i}{i+j}$, and $t := r - j \ge 0$, the single-pair commutator is
+\begin{align*}
+  [\psi_{i,-}(z), \psi_{j,+}(w)]
+  &= \sum_{r \ge j} \binom{r+i}{i}\binom{r}{j} z^{-r-1-i} w^{r-j}\,\Id
+  = \binom{i+j}{i}\sum_{t \ge 0}\binom{t+i+j}{i+j} z^{-t-(i+j+1)} w^t\,\Id \\
+  &= \binom{i+j}{i}\,\iota_{z,w}\!\left(\frac{1}{(z+w)^{i+j+1}}\right)\Id \pmod 2,
+\end{align*}
+and symmetrically $[\psi_{j,-}(w), \psi_{i,+}(z)] = \binom{i+j}{i}\,\iota_{w,z}((z+w)^{-(i+j+1)})\,\Id \pmod 2$.
+
+To justify formal products coefficientwise, fix finite basis states $\beta, \alpha$ and a monomial $z^b w^{b'}$, and truncate modes to $r < N$. In $Y_I(z)Y_J(w)$, intermediate states $\gamma$ have exact energy $h(\gamma) = h(\beta) + b' + h(J)$ (finitely many states), and in $Y_J(w)Y_I(z)$ they have $h(\gamma) = h(\beta) + b + h(I)$ (finitely many). Every contracted creation $\partial_w^{(j)} w^r$ (or $\partial_z^{(i)} z^r$) contributes exponent $r - j \ge 0$, uniformly bounding all active modes in terms of $(b, b', \alpha, \beta, I, J)$; thus every matrix coefficient stabilizes for large $N$, passing finite-mode Wick normal ordering to the $N \to \infty$ limit.
+
+Normal-ordering $Y_I(z)Y_J(w)$ by moving every $\psi_{i,-}(z)$ past every $\psi_{j,+}(w)$ via $ac = ca + [a,c]$ produces a sum over all \emph{partial matchings} $M = \{(i_1, j_1), \dots, (i_k, j_k)\}$ between $I$ and $J$ (with endpoints $M_1 \subseteq I$, $M_2 \subseteq J$):
+\begin{multline*}
+  Y_I(z)Y_J(w) \;=\; \sum_{\text{partial matchings } M} \left(\prod_{(i,j)\in M} \binom{i+j}{i}\,\iota_{z,w}\!\left(\frac{1}{(z+w)^{i+j+1}}\right)\right) \\
+  \times :\!Y_{I\setminus M_1}(z) Y_{J\setminus M_2}(w)\!: \pmod 2.
+\end{multline*}
+Normal-ordering $Y_J(w)Y_I(z)$ yields the identical sum with $\iota_{z,w}$ replaced by $\iota_{w,z}$, since normal-ordered products commute over $\F_2$: $:Y_{J\setminus M_2}(w)Y_{I\setminus M_1}(z): = :Y_{I\setminus M_1}(z)Y_{J\setminus M_2}(w):$. For any partial matching $M$, the total pole order is $P_M := \sum_{(i,j)\in M}(i+j+1) = h(M_1) + h(M_2)$.
+\begin{itemize}
+    \item If $|M| < m$, at least one $i \in I \setminus M_1$ and one $j \in J \setminus M_2$ are unmatched (each contributing energy $\ge \frac{1}{2}$), so $P_M \le h(I) + h(J) - 1 = L$. Multiplying by $(z+w)^L$ gives $(z+w)^{L - P_M}$ in \emph{both} $\iota_{z,w}$ and $\iota_{w,z}$, so every incomplete matching cancels identically mod~$2$.
+    \item If $|M| = m$ (a bijection $\sigma : I \xrightarrow{\sim} J$), then $P_M = h(I) + h(J) = L + 1$ and the unmatched normal product is $\Id$. Multiplying by $(z+w)^L$ yields
+    \begin{align*}
+      (z+w)^L\left(\iota_{z,w}\!\left(\frac{1}{(z+w)^{L+1}}\right) + \iota_{w,z}\!\left(\frac{1}{(z+w)^{L+1}}\right)\right)
+      &= \sum_{r\ge 0} z^{-r-1}w^r + \sum_{r\ge 0} w^{-r-1}z^r \\
+      &= \sum_{s\in\Z} z^{-s-1}w^s \pmod 2.
+    \end{align*}
+\end{itemize}
+Summing $\prod_{i\in I}\binom{i+\sigma(i)}{i}$ over all $m!$ bijections $\sigma : I \xrightarrow{\sim} J$ gives the permanent, which modulo~$2$ equals $\det[\binom{i+j}{i}]_{i\in I, j\in J} = C_{IJ}$.
+\end{proof}
+
+\subsection{Explicit Factorizations, Pascal Involution Inverse, and Telescoping Layers}
+
+Fix any half-integer $H \in \frac{1}{2}\Z_{\ge 1}$ (so $2H \in \Z_{\ge 1}$). Set $\mathcal{F}_{\le H}^* := \mathcal{F}_{\le H} \setminus \{\varnothing\}$ (size $D(H)-1$), and put $C_{IJ} := 0$ whenever $|I| \ne |J|$. For each integer $s \in \Z$, extract $[z^{-s-1} w^s]$ of Lemma~\ref{lem:wick} on $\langle \alpha | \cdot | \beta \rangle$ ($\alpha, \beta \in \mathcal{F}_{\le H}$, $I, J \in \mathcal{F}_{\le H}^*$) to define
+\begin{align*}
+  P_s(I,\alpha; J,\beta) &:= \1_{|I|=|J|} \sum_{a=0}^L \binom{L}{a} \sum_{\gamma \in \mathcal{F}_{\le 2H+s}} \langle \alpha | [z^{-s-1-L+a}] Y_I | \gamma \rangle \langle \gamma | [w^{s-a}] Y_J | \beta \rangle \pmod 2, \\
+  Q_s(I,\alpha; J,\beta) &:= \1_{|I|=|J|} \sum_{a=0}^L \binom{L}{a} \sum_{\gamma \in \mathcal{F}_{\le 2H-s}} \langle \alpha | [w^{s-a}] Y_J | \gamma \rangle \langle \gamma | [z^{-s-1-L+a}] Y_I | \beta \rangle \pmod 2,
+\end{align*}
+where $L = h(I) + h(J) - 1$. Indeed, in $P_s$ we have $h(\gamma) = h(\beta) + s - a + h(J) \le 2H + s$, while in $Q_s$ we have $h(\gamma) = h(\beta) - s - 1 - L + a + h(I) = h(\beta) - s - h(J) + a \le 2H - s$ since $a \le L = h(I) + h(J) - 1$.
+
+\begin{lemma}[Pascal Involution Inverse and Symmetric Telescoping Identity]
+\label{lem:telescope}
+Define the block-diagonal Pascal minor matrix $P_{\mathrm{blk}} := \bigoplus_{m \ge 1} P^{[m]}$ on $\mathcal{F}_{\le H}^* \times \mathcal{F}_{\le H}^*$ by setting
+\[
+  (P_{\mathrm{blk}})_{I,K} \;:=\; \1_{|I|=|K|}\det\!\left[\binom{i}{k}\right]_{i\in I,\, k\in K} \pmod 2.
+\]
+Then:
+\begin{enumerate}
+    \item $C = P_{\mathrm{blk}} P_{\mathrm{blk}}^\top$, $P_{\mathrm{blk}}^2 = \Id$, and $C^{-1} = P_{\mathrm{blk}}^\top P_{\mathrm{blk}} \pmod 2$ (equivalently, $C^{-1} = (P^{[m]})^\top P^{[m]} \pmod 2$ on each cardinality-$m$ block).
+    \item $P_s + Q_s = C \otimes \Id_{D(H)} \pmod 2$ for every $s \in \Z$, with exact boundary vanishing $P_{-2H-1} \equiv 0$ and $Q_{+2H+1} \equiv 0$.
+    \item Defining the $4H + 2$ \emph{telescoping difference layers}
+    \begin{align*}
+      \widetilde{\Delta}_s &\;:=\; (C^{-1} \otimes \Id)(P_s + P_{s-1}) \;=\; (C^{-1} \otimes \Id)(Q_{s-1} + Q_s) \pmod 2 \\
+      &\hspace{15em} (s \in \{-2H, \dots, 2H+1\}),
+    \end{align*}
+    the crossing identity $X_{D(H)-1, D(H)}(I,\alpha; J,\beta) := [I=J][\alpha=\beta]$ decomposes identically as
+    \[
+      X_{D(H)-1, D(H)} \;=\; \sum_{s = -2H}^{2H+1} \widetilde{\Delta}_s \pmod 2,
+    \]
+    where \textbf{every} layer $\widetilde{\Delta}_s$ simultaneously admits an explicit $\F_2$ rank factorization across the \emph{row cut} $(I,\alpha) \mid (J,\beta)$ indexed by $(\mathrm{which} \in \{0,1\}, m, 2h, 2h', a, \gamma)$ with $\gamma \in \mathcal{F}_{\le 2H+s}$ (at most $32 H^4 D(2H+s)$ terms) and across the \emph{column cut} $(I,\beta) \mid (J,\alpha)$ indexed by $(\mathrm{which} \in \{0,1\}, m, 2h, 2h', a, \gamma)$ with $\gamma \in \mathcal{F}_{\le 2H-s+1}$ (at most $32 H^4 D(2H-s+1)$ terms).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) The lower-triangular Pascal matrix $P_{i\ell} = \binom{i}{\ell}$ obeys $(PP^\top)_{ij} = \sum_\ell \binom{i}{\ell}\binom{j}{\ell} = \binom{i+j}{i}$ and $(P^2)_{ik} = \sum_\ell \binom{i}{\ell}\binom{\ell}{k} = \binom{i}{k} 2^{i-k} \equiv \1_{i=k} \pmod 2$. Because $P$ is lower triangular, $\det[P_{i,k}]_{i\in I, k\in K} = 0$ unless $k_r \le i_r$ for all $r$, which implies $h(K) \le h(I) \le H$. Thus Cauchy--Binet restricted to $\mathcal{F}_{\le H}^*$ loses zero terms on every cardinality-$m$ block, giving $C = P_{\mathrm{blk}} P_{\mathrm{blk}}^\top$, $P_{\mathrm{blk}}^2 = \Id$, and $C^{-1} = P_{\mathrm{blk}}^\top P_{\mathrm{blk}} \pmod 2$.
+
+(2) $P_s + Q_s = C \otimes \Id$ is $[z^{-s-1}w^s]$ of Lemma~\ref{lem:wick}. At $s = -2H - 1$, $2H + s = -1 < 0$ so $P_{-2H-1} = 0$; at $s = 2H + 1$, $2H - s = -1 < 0$ so $Q_{2H+1} = 0$.
+
+(3) Adding $P_s + Q_s = C\otimes \Id$ and $P_{s-1} + Q_{s-1} = C\otimes \Id$ mod~$2$ yields $P_s + P_{s-1} = Q_{s-1} + Q_s$. Summing $s = -2H, \dots, 2H+1$ telescopes to $P_{2H+1} + P_{-2H-1} = C \otimes \Id$, and left-multiplying the $I$-index by $C^{-1}$ produces $X_{D(H)-1, D(H)}$. Crucially, $C^{-1}$ acts solely on the $I$-index, which lies on the left side of \emph{both} cuts $(I,\alpha) \mid (J,\beta)$ and $(I,\beta) \mid (J,\alpha)$. Putting
+\begin{align*}
+  \widetilde{L}^{(P,s)}_{m,2h,2h',a,\gamma}(I,\alpha) &:= \sum_{I' : |I'|=m,\, h(I')=h} (C^{-1})_{I,I'}\binom{h+h'-1}{a}\langle \alpha | [z^{-s-h-h'+a}] Y_{I'} | \gamma \rangle \pmod 2, \\
+  R^{(P,s)}_{m,2h,2h',a,\gamma}(J,\beta) &:= \1_{|J|=m,\, h(J)=h'}\langle \gamma | [w^{s-a}] Y_J | \beta \rangle \pmod 2,
+\end{align*}
+gives the explicit row-cut factorization of $\widetilde{P}_s$ (and $\widetilde{P}_{s-1}$), while $\widetilde{L}^{(Q,s)}(I,\beta)$ and $R^{(Q,s)}(J,\alpha)$ give the symmetric column-cut factorization of $\widetilde{Q}_s$ (and $\widetilde{Q}_{s-1}$). Counting $m \le \sqrt{2H}$, $2h, 2h' \le 2H$, $a \le 2H-1$, and $\mathrm{which} \in \{0,1\}$ gives at most $32 H^4$ tuples per intermediate state $\gamma$.
+\end{proof}
+
+\subsection{Midpoint-Rule Upper Bound and Chebyshev Lower Bound}
+
+\begin{lemma}[Fock-State Counting Bounds]
+\label{lem:count}
+Put $A := \int_0^\infty \ln(1 + e^{-u})\,du = \frac{\pi^2}{12}$ and $c := \frac{2\sqrt{A}}{\ln 2} = \frac{\pi}{\sqrt{3}\ln 2} \approx 2.616759$. Then:
+\begin{enumerate}
+    \item \emph{(Constant-Free Upper Bound):} $\log_2 D(E) < c\sqrt{E}$ for \textbf{every} $E > 0$ (exact additive constant $C_0 = 0$).
+    \item \emph{(Elementary Lower Bound):} There exists an absolute constant $K_0 > 0$ such that $\log_2(D(H) - 1) \ge c\sqrt{H} - K_0 H^{1/4}$ for all $H \ge 1$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) For any $\lambda > 0$, the partition function $\mathcal{Z}(\lambda) := \sum_{S} e^{-\lambda h(S)} = \prod_{i \ge 0}(1 + e^{-\lambda(i + 1/2)})$ satisfies $D(E) \le e^{\lambda E}\mathcal{Z}(\lambda)$. The function $f(x) := \ln(1 + e^{-\lambda x})$ is strictly convex on $[0,\infty)$ since $f''(x) = \frac{\lambda^2 e^{\lambda x}}{(e^{\lambda x}+1)^2} > 0$. By Jensen's inequality (midpoint rule) on every $[i, i+1]$, $f(i + \frac{1}{2}) < \int_i^{i+1} f(x)\,dx$. Summing over $i \ge 0$ gives $\ln \mathcal{Z}(\lambda) < \int_0^\infty \ln(1 + e^{-\lambda x})\,dx = A/\lambda$. Choosing $\lambda = \sqrt{A/E}$ yields $\ln D(E) < 2\sqrt{AE}$, hence $\log_2 D(E) < c\sqrt{E}$ for every $E > 0$.
+
+(2) Under the Boltzmann distribution $\Pr_\lambda[S] := e^{-\lambda h(S)}/\mathcal{Z}(\lambda)$, occupation bits $\1_{i\in S}$ are independent Bernoulli variables with means $p_i = (e^{\lambda(i+1/2)} + 1)^{-1}$. By Euler--Maclaurin at $\lambda = \sqrt{A/H_0}$, mean energy is $\mu(\lambda) = A/\lambda^2 + O(1) = H_0 + O(1)$, variance is $\sigma^2(\lambda) = \sum_{i\ge 0}(i+\frac{1}{2})^2 p_i(1-p_i) = O(\lambda^{-3}) = O(H_0^{3/2})$, and $\ln\mathcal{Z}(\lambda) = A/\lambda - O(\lambda)$. Setting $\Delta := 2\sigma(\lambda) + O(1) = O(H_0^{3/4})$ and $H_0 := H - \Delta$, Chebyshev's inequality puts probability $\ge 3/4$ on $h(S) \in [H_0 - \Delta, H]$. Since each such state has probability $\le e^{-\lambda(H_0 - \Delta)}/\mathcal{Z}(\lambda)$, we obtain $D(H) \ge \frac{3}{4}\mathcal{Z}(\lambda)e^{\lambda(H_0 - \Delta)}$, whence $\log_2(D(H) - 1) \ge c\sqrt{H_0} - O(\lambda\Delta) = c\sqrt{H} - O(H^{1/4})$.
+\end{proof}
+
+\subsection{Block Encoding, Dynamic Dyadic Budget, and Double Jensen}
+
+Fix a block width $B_0 \ge 4$ and choose the smallest half-integer $H$ with $D(H) - 1 \ge 2^{B_0}$. Restricting $I, J$ to the first $2^{B_0}$ states of $\mathcal{F}_{\le H}^*$ and $\alpha, \beta$ to the first $2^{B_0}$ states of $\mathcal{F}_{\le H}$ via exact partition-DP unranking preserves $X_{B_0} = \sum_{s=-2H}^{2H+1}\widetilde{\Delta}_s \pmod 2$ and both rank bounds; by Lemma~\ref{lem:count}(2), $c\sqrt{H} = B_0 + O(\sqrt{B_0})$, so $H = \Theta(B_0^2)$ and $\ceil{\log_2 D(4H + 1)} < 3 B_0$.
+
+Partition a width-$w$ crossing rectangle $R$ (naive cut width $2w$) into $K := \floor{w/B_0}$ blocks of width $B_0$ plus a remainder $w_{\mathrm{rem}} := w \bmod B_0 < B_0$, and group $\prod_{r=1}^K X_{B_0}^{(r)}$ solely by the \emph{total rectangle shift} $S_R := \sum_{r=1}^K s_r \in [-2KH, (2H+1)K]$:
+\[
+  T_{S_R}^{(R)}(x,y,u,v) \;:=\; X_{w_{\mathrm{rem}}}(x_{\mathrm{rem}},y_{\mathrm{rem}},u_{\mathrm{rem}},v_{\mathrm{rem}}) \cdot \sum_{\substack{s_1 + \dots + s_K = S_R \\ s_r \in [-2H, 2H+1]}} \prod_{r=1}^K \widetilde{\Delta}_{s_r}^{(r)}(I_r,\alpha_r; J_r,\beta_r) \pmod 2.
+\]
+Fix a precision parameter $m_c \in \Z_{\ge 1}$ (growing slowly with $n$ in Theorems~\ref{thm:space}--\ref{thm:atime}) and define the \emph{dynamic dyadic upper bound}
+\[
+  P_c \;:=\; \ceil{2^{m_c} c}, \qquad c_{\mathrm{hi}, n} \;:=\; \frac{P_c}{2^{m_c}} \;\in\; \bigl[c,\; c + 2^{-m_c}\bigr),
+\]
+computable in $O(\poly(m_c))$ time and space via Machin's arctan formula and Newton's method. Set $\hdr(H) := \ceil{\log_2(4H+2)} + 1 + 4\ceil{\log_2(2H+1)} + \ceil{\log_2(3B_0)} + 1 = O(\log B_0)$ (the final $+1$ absorbs $\ceil{\log_2 D(E)} \le \log_2 D(E) + 1$). A row-cut string $z_R$ directly concatenates, for each block $r = 1, \dots, K$:
+\begin{enumerate}
+    \item shifted index $u_r := s_r + 2H \in \{0, \dots, 4H+1\}$ ($\ceil{\log_2(4H+2)}$ bits);
+    \item factorization tuple $(\mathrm{which}_r \in \{0,1\}, m_r, 2h_r, 2h'_r, a_r)$ ($1 + 4\ceil{\log_2(2H+1)}$ bits);
+    \item declared bit-width $\ell_r \in \{0, \dots, 3B_0 - 1\}$ ($\ceil{\log_2(3B_0)}$ bits, checked against $\ceil{\log_2 D(2H + s_r)}$);
+    \item the $\ell_r$-bit DP-ranked state $\gamma_r \in \mathcal{F}_{\le 2H+s_r}$;
+\end{enumerate}
+followed by the $2w_{\mathrm{rem}}$ remainder bits and trailing zero-padding up to the exact integer ceiling-sqrt budgets (since $2H \in \Z$, both radicands are exact $O(\log w + m_c)$-bit integers):
+\begin{align*}
+  L_{\mathrm{row}}^{\mathrm{exp}}(w, S_R) &:= \ceil{\frac{\ceil{\sqrt{P_c^2 K(K\cdot(2H) + S_R)}}}{2^{m_c}}} + K \cdot \hdr(H) + 2w_{\mathrm{rem}}, \\
+  L_{\mathrm{col}}^{\mathrm{exp}}(w, S_R) &:= \ceil{\frac{\ceil{\sqrt{P_c^2 K(K\cdot(2H+1) - S_R)}}}{2^{m_c}}} + K \cdot \hdr(H) + 2w_{\mathrm{rem}}.
+\end{align*}
+To guarantee that no single rectangle ever exceeds the trivial cut width $2w$, we define the \emph{capped cut budgets}
+\[
+  \bar{L}_{\mathrm{row}}^{\mathrm{exp}}(w, S_R) \;:=\; \min\bigl(L_{\mathrm{row}}^{\mathrm{exp}}(w, S_R),\, 2w\bigr), \qquad
+  \bar{L}_{\mathrm{col}}^{\mathrm{exp}}(w, S_R) \;:=\; \min\bigl(L_{\mathrm{col}}^{\mathrm{exp}}(w, S_R),\, 2w\bigr).
+\]
+Whenever $L_{\mathrm{row}}^{\mathrm{exp}}(w, S_R) > 2w$ (resp.\ $L_{\mathrm{col}}^{\mathrm{exp}}(w, S_R) > 2w$), we fall back to the trivial $2w$-bit cut sending $(x, y)$ (resp.\ $(x, u)$) verbatim across the cut as $z_R$, so the top half checks equality against $z_R$ in $O(w)$ time and the bottom half evaluates $T_{S_R}^{(R)}(z_R, u, v)$ via the exact same internal-rectangle evaluator used below.
+
+\begin{lemma}[Symmetric Double-Jensen Circle Crossing Lemma]
+\label{lem:crossing}
+\leavevmode
+\begin{enumerate}
+    \item \emph{(Exact Fit and $2w$ Cap):} Every valid row-cut (resp.\ column-cut) tuple with $\sum_{r=1}^K s_r = S_R$ encodes cleanly inside $L_{\mathrm{row}}^{\mathrm{exp}}(w, S_R)$ (resp.\ $L_{\mathrm{col}}^{\mathrm{exp}}(w, S_R)$) bits, and with the trivial-cut fallback every rectangle has cut width $\bar{L}_{\mathrm{row/col}}^{\mathrm{exp}}(w, S_R) \le 2w$.
+    \item \emph{(Symmetric $1/\sqrt{2}$ Grid Compression):} On a plain symmetric $g \times g$ square grid with $M = \binom{g}{2}^2$ rectangles and shift vector $\mathbf{S} = (S_R)_{R=1}^M$, put $u_R := \frac{S_R}{2KH} \in [-1, 1 + \frac{1}{2H}]$ and $\bar{u} := \frac{1}{M}\sum_{R=1}^M u_R$. Against naive pair width $H_{\mathrm{grid}} = g^2 w$, every ordered pair of distinct rows (or columns) has crossing cost $\kappa(u, v) \le H_{\mathrm{grid}}$, and the average ordered-pair crossing costs $\mu_{\mathrm{row}}, \mu_{\mathrm{col}}$ satisfy:
+    \begin{align*}
+      \bar{u} \le 0 \quad (\text{row branch}):&\qquad \frac{\mu_{\mathrm{row}}}{H_{\mathrm{grid}}} \;\le\; \frac{1}{\sqrt{2}} + O\!\left(\frac{1}{\sqrt{B_0}} + 2^{-m_c} + \frac{1}{g} + \frac{B_0}{w}\right), \\
+      \bar{u} > 0 \quad (\text{col branch}):&\qquad \frac{\mu_{\mathrm{col}}}{H_{\mathrm{grid}}} \;\le\; \frac{1}{\sqrt{2}} + O\!\left(\frac{1}{\sqrt{B_0}} + 2^{-m_c} + \frac{1}{g} + \frac{B_0}{w}\right).
+    \end{align*}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) By Lemma~\ref{lem:count}(1), $\ceil{\log_2 D(2H + s_r)} \le c\sqrt{2H + s_r} + 1 \le c_{\mathrm{hi},n}\sqrt{2H + s_r} + 1$. Applying \emph{first Jensen} to concave $s \mapsto \sqrt{2H + s}$ over $r = 1, \dots, K$ yields
+\begin{align*}
+  \sum_{r=1}^K \Big((\hdr(H) - 1) + \ceil{\log_2 D(2H+s_r)}\Big) + 2w_{\mathrm{rem}}
+  &\;\le\; K\cdot\hdr(H) + c_{\mathrm{hi},n} K\sqrt{2H + \frac{S_R}{K}} + 2w_{\mathrm{rem}} \\
+  &\;\le\; L_{\mathrm{row}}^{\mathrm{exp}}(w, S_R),
+\end{align*}
+and identically for the column cut with $2H + 1 - s_r$.
+
+(2) Each ordered pair of distinct rows shares $g$ straight wires ($gw$ bits) and $\binom{g}{2}$ rectangles, each of capped cut width $\bar{L}_{\mathrm{row}}^{\mathrm{exp}}(w, S_R) \le 2w$, giving $\kappa(u, v) \le gw + \binom{g}{2}\cdot 2w = g^2 w = H_{\mathrm{grid}}$ identically. Because $\bar{L}_{\mathrm{row}}^{\mathrm{exp}}(w, S_R) \le L_{\mathrm{row}}^{\mathrm{exp}}(w, S_R)$, averaging over all $M = \binom{g}{2}^2$ rectangles and applying \emph{second Jensen} to $u \mapsto \sqrt{1+u}$ gives, for $\bar{u} \le 0$:
+\begin{align*}
+  \frac{1}{M}\sum_{R=1}^M \frac{\bar{L}_{\mathrm{row}}^{\mathrm{exp}}(w, S_R)}{2w}
+  &\;\le\; \frac{c_{\mathrm{hi},n}\sqrt{2H}\sqrt{1+\bar{u}} + \hdr(H)}{2B_0} + \frac{B_0 + 1}{w} \\
+  &\;\le\; \frac{(c + 2^{-m_c})\sqrt{2H} + O(\log B_0)}{2B_0} + \frac{B_0 + 1}{w}.
+\end{align*}
+By Lemma~\ref{lem:count}(2), $c\sqrt{H} = B_0 + O(\sqrt{B_0})$, so $\frac{c\sqrt{2H}}{2B_0} = \frac{1}{\sqrt{2}} + O(B_0^{-1/2})$. Adding the straight-wire fraction $gw/(g^2 w) = 1/g$ gives the row-branch bound; the column branch ($\bar{u} > 0$) is identical up to $\sqrt{2H+1} = \sqrt{2H}(1 + O(B_0^{-2}))$.
+\end{proof}
+
+\section{Symmetric Distributed Clique Compression and Self-Simulation}
+\label{sec:framework}
+
+We adopt Williams's clique diagonalization architecture~\cite[Sections~2--7]{Wil26}, upgraded with global shift vectors $\mathbf{S}$, exact dyadic square-grid ladders, and $2q$-th moment derandomization.
+
+A \emph{clique} $\mathcal{K}$ on $N$ sites of width $w$ places a $w$-bit variable $y_{\{u,v\}}$ on each unordered pair $\{u,v\} \subset [N]$ and a Boolean site function $f_u$ on its $N-1$ incident labels; its value is $\mathrm{value}(\mathcal{K}) := \bigoplus_y \prod_{u=0}^{N-1} f_u(\text{incident labels}) \pmod 2$.
+
+\paragraph{Single-Round Symmetric $g \times g$ Grid Compression.}
+Suppose $N = g^2$ with $g = k \cdot b$ (all powers of~$2$). Arrange $[N]$ on a $g \times g$ grid, expand all $M = \binom{g}{2}^2$ diagonal-crossing rectangles via $\prod_{R=1}^M X_R = \sum_{\mathbf{S}} \prod_{R=1}^M T_{S_R}^{(R)} \pmod 2$, and pick row cuts if $\bar{u}(\mathbf{S}) \le 0$ and column cuts if $\bar{u}(\mathbf{S}) > 0$ using the capped cut widths $\bar{L}_{\mathrm{row/col}}^{\mathrm{exp}}(w, S_R) \le 2w$. Whenever $\rho_n \ge \frac{1}{\sqrt{2}} + \frac{1}{2}\delta_n$ and the error terms of Lemma~\ref{lem:crossing}(2) are $\le \frac{1}{4}\delta_n$, the symmetric crossing-cost matrix $\kappa(u,v) \in [0, H_{\mathrm{grid}}]$ ($H_{\mathrm{grid}} = g^2 w$, zero diagonal) has off-diagonal mean $\mu \le (\rho_n - \delta_{\mathrm{AH}}) H_{\mathrm{grid}}$ with margin $\delta_{\mathrm{AH}} \ge \frac{1}{4}\delta_n$.
+
+Partition $[g]$ into $k$ buckets $B_0, \dots, B_{k-1}$ of size $b$ via a permutation $\pi \in S_g$, and set $Y_{s,t}(\pi) := \sum_{i\in B_s}\sum_{j\in B_t}\kappa(\pi(i), \pi(j))$ for $0 \le s < t < k$.
+\begin{itemize}
+    \item \textbf{Azuma--Hoeffding Concentration ($\SPACE[O(n)]$):} Under uniform random $\pi \in S_g$, revealing the $2b$ positions of $B_s \cup B_t$ one by one forms a $2b$-step Doob martingale in which swapping two entries changes at most $2$ positions in $B_s \cup B_t$ (each appearing in $b$ summands $\kappa \in [0, H_{\mathrm{grid}}]$), hence alters $Y_{s,t}$ by at most $2b H_{\mathrm{grid}}$. By Azuma--Hoeffding--McDiarmid~\cite{Azu67,Hoe63,McD89},
+    \begin{equation}
+      \Pr\bigl[|Y_{s,t}(\pi) - b^2\mu| \ge \lambda\bigr] \;\le\; 2\exp\!\left(-\frac{\lambda^2}{2 \cdot 2b (2b H_{\mathrm{grid}})^2}\right) \;=\; 2\exp\!\left(-\frac{\lambda^2}{16 b^3 H_{\mathrm{grid}}^2}\right).
+      \label{eq:ah}
+    \end{equation}
+    At $\lambda = \delta_{\mathrm{AH}} b^2 H_{\mathrm{grid}}$ and $b \ge \frac{32\ln k}{\delta_{\mathrm{AH}}^2}$, a union bound over all $\binom{k}{2}$ pairs yields failure probability $< 1$; the lexicographically first valid permutation $\pi^*$ satisfies $Y_{s,t}(\pi^*) \le \rho_n b^2 H_{\mathrm{grid}} = \rho_n (N/k)^2 w$ for all $s < t$.
+\end{itemize}
+
+\begin{lemma}[$2q$-th Moment Conditional-Expectation Derandomization]
+\label{lem:2q}
+Fix an integer $q \ge 1$, a symmetric cost matrix $\kappa : [g] \times [g] \to [0, H_{\mathrm{grid}}]$ with zero diagonal and off-diagonal mean $\mu \le (\rho_n - \delta_{\mathrm{AH}}) H_{\mathrm{grid}}$, and powers of two $g = k b$ satisfying
+\[
+  b \;\ge\; \frac{16 q}{\delta_{\mathrm{AH}}^2}\, k^{2/q}.
+\]
+Set $\Phi_{2q}(\pi) := \sum_{0 \le s < t < k}(Y_{s,t}(\pi) - b^2\mu)^{2q}$. Then $\E_\pi[\Phi_{2q}(\pi)] < (\delta_{\mathrm{AH}} b^2 H_{\mathrm{grid}})^{2q}$, and the greedy method of conditional expectations finds a permutation $\pi^*$ satisfying $Y_{s,t}(\pi^*) < \rho_n b^2 H_{\mathrm{grid}}$ for all $s < t$ in deterministic time $O\bigl((8q)^{4q} g^{4q+4} (q \log(g H_{\mathrm{grid}}))^2\bigr)$.
+\end{lemma}
+
+\begin{proof}
+Applying the layer-cake identity to~\eqref{eq:ah} with $u = \lambda^2 / (16 b^3 H_{\mathrm{grid}}^2)$ gives
+\[
+  \E\bigl[(Y_{s,t} - b^2\mu)^{2q}\bigr] \;=\; \int_0^\infty 2q\lambda^{2q-1}\Pr[|Y_{s,t}-b^2\mu|\ge\lambda]\,d\lambda \;\le\; 2\cdot q!\cdot 16^q b^{3q} H_{\mathrm{grid}}^{2q}.
+\]
+Summing over $\binom{k}{2} < k^2/2$ pairs and using $q! \le q^q$ gives $\E[\Phi_{2q}] < k^2 (16q)^q b^{3q} H_{\mathrm{grid}}^{2q} \le (\delta_{\mathrm{AH}} b^2 H_{\mathrm{grid}})^{2q}$. Greedily choosing $\pi(m) = r$ ($m = 0, \dots, g-1$) to minimize $\E[\Phi_{2q}(\pi) \mid \pi(0), \dots, \pi(m)]$ preserves the strict upper bound. Expanding $(Y_{s,t} - b^2\mu)^{2q}$ via the binomial theorem into powers $Y_{s,t}^r$ ($0 \le r \le 2q$) and grouping the $2r$ endpoints of $Y_{s,t}^r$ by fixed/unfixed status and equality set-partitions $(\mathcal{P}_s, \mathcal{P}_t)$ produces at most $2^{2r} B_r^2 \le (4q)^{4q}$ patterns (summed over $r \le 2q$, at most $(8q)^{4q}$ patterns). Each pattern factors via precomputed sums over fixed sets into a symmetric sum over $\le 4q$ distinct unfixed elements of $U'$, evaluated in $O(g^{4q})$ exact integer operations after clearing the common denominator on $O(q \log(g H_{\mathrm{grid}}))$-bit integers. Across $< g^2$ pairs, $\le g$ candidates, and $g$ steps, total deterministic time is $O((8q)^{4q} g^{4q+4} (q \log(g H_{\mathrm{grid}}))^2)$.
+\end{proof}
+
+\paragraph{Multi-Round Ladder, Program Matrix, and Self-Simulation.}
+Padding every compressed pair $\{s, t\}$ with zero-checked bits up to exact integer width $w_{\mathrm{new}} := \rho_n (N/k)^2 w$ (valid whenever the denominator $2^{m_n}$ of $\rho_n$ divides $b$) and iterating for $d$ rounds along a ladder $N_0 = R < N_1 < \dots < N_d = J$ ($N_{j+1} = (N_j b_j)^2$) compresses a $J$-site clique of initial width $\beta R$ into a sum over histories $h = (\mathbf{S}^{(d-1)}, \dots, \mathbf{S}^{(0)})$ of $R$-site cliques $\mathcal{K}_h$ of leaf width
+\[
+  w^* \;:=\; \rho_n^d \left(\frac{J}{R}\right)^2 \beta R \;=\; \frac{J^2\beta}{\lambda R} \;\le\; \frac{\rho_n n}{4R} \qquad \left(\lambda := \rho_n^{-d},\quad \beta := \floor{\frac{\rho_n\lambda n}{4J^2}}\right),
+\]
+where each final site $s \in [R]$ owns exactly $J/R$ initial columns $\Own_s(h)$ (depending only on $h$).
+
+A \emph{program matrix} $P$ is an $R \times J$ array of $\ell$-bit entries ($\ell := \frac{20 a J \beta}{R}$, exact integer since $R \mid J$), each column $c \in [J]$ storing $2J\beta$ fixed-width $10a$-bit records (an 8-bit truth table on 3 bits + 3 addresses pointing to a local bit of $(\nu, P_{\nu,c})$ or to a periodic label bit $(c', b, \delta)$ reading bit $(\nu+\delta)\bmod R$ of block $b < \beta$ of $y_{\{c,c'\}}$). An $n$-bit input to $U_n$ provides site index $s \in [R]$, private row $X = (X_0, \dots, X_{J-1})$ ($J\ell$ bits), and for each $t \ne s$ outgoing/incoming $\frac{J}{R}\ell$-bit slices $E_t^{\mathrm{out}}, E_t^{\mathrm{in}}$ plus a $(1 + |h| + w^*)$-bit shared message carrying a mode bit, history $h$, and leaf label $L_t$. Mode~$0$ checks all modes, outgoing entries, histories, and labels are~$0$; Mode~$1$ checks all modes are~$1$, all histories match a single valid $h$, $E_t^{\mathrm{out}} = X|_{\Own_t(h)}$ for all $t \ne s$, and $\EVAL(0, s; \hat{P}|_{\Own_s(h)}, h, (L_t)) = 1$.
+
+Summing $\prod_{s=0}^{R-1} U_n(I_s) \pmod 2$ over conversations yields the \emph{Diagonalization Identity} $Z(P) = 1 + V(P) \pmod 2$~\cite[Lemma~6.1]{Wil26}. Conversely, any fan-in-2 circuit of $\sigma$ gates computing $U_n$ converts to $m \le 4(\sigma + n)$ fan-in-3 tables; if $m \le J^2\beta/50$, routing $R$ periodic copies across $J$ columns by greedy detours~\cite[Lemma~7.2]{Wil26} yields a matrix $P_B$ obeying the \emph{Self-Simulation Identity} $Z(P_B) = V(P_B) \pmod 2$, a contradiction. Thus $4(\sigma + n) > J^2\beta/50 \ge \frac{\rho_n\lambda n}{400}$, giving
+\begin{equation}
+  \sigma \;>\; \frac{\rho_n\lambda}{1600}\,n - n \;=\; \Omega(\lambda n) \qquad \bigl(\text{since } \rho_n = 1/\sqrt{2} + o(1) = \Theta(1)\bigr).
+  \label{eq:lb}
+\end{equation}
+
+\section{Theorem 1: Single-Language \texorpdfstring{$\SPACE[O(n)]$}{SPACE[O(n)]} Ceiling and Tightness}
+\label{sec:space}
+
+\begin{theorem}[Single-Language {$\SPACE[O(n)]$} Ceiling]
+\label{thm:space}
+There is \textbf{one single} explicit family of Boolean functions $U_n : \{0,1\}^n \to \{0,1\}$ computable in deterministic $\SPACE[O(n)]$ such that for all sufficiently large $n$, every unrestricted fan-in-2 Boolean circuit computing $U_n$ has size
+\[
+  \Omega\!\left(n \sqrt{\frac{\log n}{\log\log n}}\right).
+\]
+\end{theorem}
+
+\begin{proof}
+Set $a := \ceil{\log_2 n}$, $r := \ceil{\log_2(10 a^2)}$, $R := 2^r \in [10a^2, 20a^2)$, $\delta_n := \frac{1}{\log_2 a}$, $B_0(n) := \ceil{(\log_2 a)^3}$, $m_n := \ceil{\log_2\log_2 a} + 2$, and $m_c := m_n + 10$ (so $2^{-m_c} < \frac{1}{100\log_2 a}$). Define the exact dyadic rational
+\[
+  \rho_n \;:=\; \frac{\ceil{2^{m_n}(\frac{1}{\sqrt{2}} + \frac{1}{2}\delta_n)}}{2^{m_n}} \;\in\; \left[\frac{1}{\sqrt{2}} + \frac{1}{2}\delta_n,\; \frac{1}{\sqrt{2}} + \delta_n\right],
+\]
+and the symmetric power-of-2 site ladder $N_j := 2^{e_j}$ starting at $e_0 := r$ by
+\[
+  e_{j+1} \;:=\; 2 e_j + 2\beta_j, \qquad \beta_j \;:=\; \max\!\left(m_n,\; \ceil{\log_2\!\left(\frac{512\ln 2}{\delta_n^2}\, e_j\right)}\right),
+\]
+stopping at the largest $d$ with $e_d \le a/100$. Set $J := N_d$, $\lambda := \rho_n^{-d}$, $\beta := \floor{\frac{\rho_n\lambda n}{4J^2}}$, and $w^* := \frac{J^2\beta}{\lambda R} \le \frac{\rho_n n}{4R}$.
+
+\paragraph{1. Circuit lower bound.}
+Since $B_0^{-1/2} = (\log_2 a)^{-3/2} \ll \delta_n$, $2^{-m_c} \ll \delta_n$, $1/g_j \le 1/R = O(a^{-2}) \ll \delta_n$, and $B_0/w_j \le B_0/\beta \le n^{-0.9} \ll \delta_n$, Lemma~\ref{lem:crossing}(2) leaves Azuma--Hoeffding margin $\delta_{\mathrm{AH}} \ge \frac{1}{4}\delta_n$, so $b_j = 2^{\beta_j} \ge \frac{32\ln N_j}{\delta_{\mathrm{AH}}^2}$ and $2^{m_n} \mid b_j$ hold at every round. Because $\beta_j = \log_2 e_j + 2\log_2\log_2 a + O(1)$, dividing $e_{j+1} = 2e_j + 2\beta_j$ by $2^{j+1}$ and summing gives
+\[
+  \frac{e_d}{2^d} \;=\; e_0 + \sum_{j=0}^{d-1} \frac{\beta_j}{2^j} \;=\; 2\log_2 a + O(\log\log a),
+\]
+whence $2^d = \Theta(a/\log_2 a)$. Moreover, $(1 + \sqrt{2}\delta_n)^d \le \exp(\sqrt{2}d/\log_2 a) = O(1)$, so $\lambda = \rho_n^{-d} = \Theta(2^{d/2}) = \Theta(\sqrt{\log n / \log\log n})$ (verified in \texttt{verify\_paper1.py} Suite~3A: flat $\le 5.50$-bit gap across $\log_2 a = 40\dots 640$). By~\eqref{eq:lb}, $\sigma = \Omega(\lambda n) = \Omega(n\sqrt{\log n / \log\log n})$.
+
+\paragraph{2. Input and history budget.}
+Each rectangle shift $S_R \in [-2K_j H, (2H+1)K_j]$ fits in $2a$ bits, giving $|h| \le 2 d J^2 a = O(n^{1/50} a^2 \log a)$ and $2R|h| \ll n/100$; row width is $J\ell = \frac{20a J^2\beta}{R} \le \frac{5a\lambda n}{R} = O(n/\sqrt{a}) \ll n/100$; shared labels take $< 2Rw^* \le \frac{\rho_n}{2}n < 0.36 n$. Total input bits used are $< 0.40 n$.
+
+\paragraph{3. Linear-space evaluation.}
+Computing $c_{\mathrm{hi},n}$ and the partition DP table for $H = O(B_0^2) = O((\log a)^6)$ uses $O(H^2 B_0) = O((\log a)^{15}) = o(n)$ space. In recursive $\EVAL(j, \cdot)$ ($j = 0, \dots, d-1$, where level~$0$ is the $R$-site final clique $\mathcal{K}_h$ and level~$d$ is the base $J$-site clique $P$):
+\begin{itemize}
+    \item Level $j = 0$ sums over $E_0 < \frac{1}{\rho_n} R w^* \le \frac{n}{4}$ bits; every deeper level $j \ge 1$ has site count $N_j \ge N_1 = R^2 b_0^2 > R^2$, giving $E_j < \frac{1}{\rho_n\cdot\rho_n^d}\frac{R^2 w^*}{N_j} \le \frac{\lambda}{4R} n = O(n/a^{3/2})$. Across all $d \le \log_2 a$ levels, $\sum_{j=0}^{d-1} E_j < 0.26 n$.
+    \item Evaluating any cut-rectangle factor $\widetilde{L}_{R,r}$ loops over $I', K', D, R_a$ of size $\le \sqrt{2H} = O(B_0)$ in $O(H) = O((\log a)^6) = o(n)$ scratch space, verifying all trailing padding bits are~$0$ (and when $L_{\mathrm{row/col}}^{\mathrm{exp}} > 2w$ triggers the trivial-cut fallback, the bottom half uses the polynomial buffer below).
+    \item At every recursive level $j \in \{0, \dots, d-1\}$, the internal rectangles evaluated inside $\EVAL(j, \cdot)$ belong to child level $j+1$, whose width satisfies
+    \[
+      w_{j+1} \;\le\; w_1 \;=\; \frac{w^*}{\rho_n (N_1/R)^2} \;<\; \frac{n}{4 R^3} \;=\; O\!\left(\frac{n}{a^6}\right).
+    \]
+    Evaluating $T_{S_R}^{(R)} = X_{w_{\mathrm{rem}}} \cdot [z^{S_R + 2KH}]\prod_{r=1}^K f_r(z) \pmod 2$ via one shared leaf-side polynomial multiplication buffer of degree $4KH = O(w_1 B_0) = O(n(\log a)^3 / a^6) = o(n)$ uses $o(n)$ space total.
+\end{itemize}
+Hence total work space is $< 0.35 n = O(n)$.
+\end{proof}
+
+\begin{proposition}[Architectural Tightness of Theorem~\ref{thm:space}]
+\label{prop:tight}
+Every 2D-grid distributed clique diagonalizer requires $R = \Omega(a\lambda)$ (so one row of $P$, of length $J\ell = \Theta(a\lambda n/R)$, fits in the $n$-bit input), hence $e_0 = \log_2 R = \Omega(\log a)$, and requires $e_d \le a$ (by the history budget $2R|h| \le n$ with $|h| = \Omega(J^2)$, or from $\beta = \Theta(\lambda n / J^2) \ge 1$ with $\lambda \le n$). With 2D grid doubling $e_{j+1} \ge 2e_j$, depth satisfies $2^d \le e_d / e_0 = O(a/\log a)$. Even at the exact Euclidean circle limit $\rho = 1/\sqrt{2}$, this forces $\lambda \le (\sqrt{2})^d = O(\sqrt{\log n / \log\log n})$. Theorem~\ref{thm:space} attains this ceiling up to a constant factor.
+\end{proposition}
+
+\section{Theorem 2: Single-Language \texorpdfstring{$\ATIME[O(n)]$}{ATIME[O(n)]} Record}
+\label{sec:atime}
+
+\begin{theorem}[Single-Language {$\ATIME[O(n)]$} Record; Resolving~\cite{Wil26}, Open Question~2 Part~1]
+\label{thm:atime}
+There is \textbf{one single} explicit family of Boolean functions $\tilde{U}_n : \{0,1\}^n \to \{0,1\}$ computable on a random-access alternating Turing machine~\cite{CKS81,Wil26} in $\ATIME[O(n)]$ such that every unrestricted fan-in-2 Boolean circuit computing $\tilde{U}_n$ has size
+\[
+  \Omega\!\left(n \frac{\sqrt{\log n}}{\log\log n}\right).
+\]
+\end{theorem}
+
+\begin{proof}
+Retain $a, r, R, \delta_n = \frac{1}{\log_2 a}, B_0(n) = \ceil{(\log_2 a)^3}, m_n, m_c = m_n + 10, c_{\mathrm{hi},n}, \rho_n$ from Theorem~\ref{thm:space}, and replace Azuma--Hoeffding brute-force search with Lemma~\ref{lem:2q} at the \emph{optimal slowly growing moment order}
+\[
+  q^*(n) \;:=\; \ceil{2\log_2 a}.
+\]
+Define the symmetric power-of-2 ladder $e_0 := r$ and
+\[
+  e_{j+1} \;:=\; 2(e_j + \beta_j), \qquad \beta_j \;:=\; \max\!\left(m_n,\; \ceil{\frac{2}{q^*} e_j + \log_2\!\left(\frac{256 q^*}{\delta_n^2}\right)}\right),
+\]
+stopping at the largest $d$ with $e_d \le \frac{a}{100(4q^* + 5)}$.
+
+\paragraph{1. Circuit lower bound.}
+The growth base $c_{q^*} := 2(1 + \frac{2}{q^*}) \le 2(1 + \frac{1}{\log_2 a})$ satisfies $c_{q^*}^d = 2^d(1 + \frac{1}{\log_2 a})^d = \Theta(2^d)$ for all $d \le \log_2 a$. Since $e_d = \Theta(a/\log_2 a)$ and $e_0 = \Theta(\log_2 a)$, we get $2^d = \Theta(e_d/e_0) = \Theta(a/(\log_2 a)^2)$, whence $\lambda = \rho_n^{-d} = \Theta(2^{d/2}) = \Theta(\sqrt{\log n}/\log\log n)$ (verified in Suite~3B: flat $\le 7.86$-bit gap across $\log_2 a = 64\dots 2048$). Equation~\eqref{eq:lb} yields $\sigma = \Omega(n\sqrt{\log n}/\log\log n)$.
+
+\paragraph{2. Phase-1 deterministic preprocessing ($o(n)$ time).}
+Computing $c_{\mathrm{hi},n}$ and the DP table for $H = O((\log a)^6)$ takes $O(\poly(\log a)) = o(n)$ time. At each round $j < d$, $g_j = \sqrt{N_{j+1}} \le \sqrt{J}$ and $J = 2^{e_d} \le 2^{\frac{a}{100(4q^*+5)}}$; constructing $\kappa$ via $\bar{L}_{\mathrm{row/col}}^{\mathrm{exp}}$ takes $O(J^2\poly(a)) = o(n)$ time, and Lemma~\ref{lem:2q} finds $\pi_j^*$ in deterministic time
+\[
+  O\!\left(d \cdot (8q^*)^{4q^*} \cdot J^{2q^*+2} \cdot (q^* a)^2\right) \;=\; 2^{\frac{a}{200} + O(\log a\log\log a)} \;<\; n^{0.01} \;=\; o(n)
+\]
+(verified across $\log_2 a = 64\dots 2048$ in Suite~3B).
+
+\paragraph{3. Phase-2 alternating evaluation ($O(n)$ time).}
+Lay out frames $0, \dots, d-1$ consecutively on a work tape (total length $\sum_{j=0}^{d-1} E_j < 0.26 n$). At level $j$, unwrap the $E_j$-bit parity sum sequentially in $O(E_j)$ alternating time, then branch universally (if target $t_j = 1$) or existentially (if $t_j = 0$) to \emph{one single factor} and halt after checking any non-recursive factor:
+\begin{itemize}
+    \item \emph{Cut rectangle $R^*$:} At $j = 0$, compute the offset of $z_{R^*}$ via $\bar{L}_{\mathrm{row/col}}^{\mathrm{exp}}$ in $O(g_0^2\poly(a)) = o(n)$ time and copy $z_{R^*}$ (of length $\le 2w_1 < \frac{n}{2R^3}$) from the random-access input tape in $O(w_1 a) = O(n/a^5) = o(n)$ time; at $j \ge 1$, seek once into frame $j-1$ in $O(n)$ time. If $L_{\mathrm{row/col}}^{\mathrm{exp}}(w_{j+1}, S_{R^*}) > 2w_{j+1}$ (the trivial-cut fallback), the top half checks equality against $z_{R^*}$ in $O(w_{j+1}) = o(n)$ time and the bottom half evaluates $T_{S_{R^*}}^{(R^*)}(z_{R^*}, u, v)$ via the internal-rectangle subroutine below. Otherwise, scan $z_{R^*}$ linearly \emph{once} on sequential work tapes:
+    \begin{enumerate}
+        \item Add the $K$ shifted $b$-bit headers $u_r = s_r + 2H$ ($b = \ceil{\log_2(4H+2)}$) into a little-endian binary accumulator; by the popcount potential $\Phi(A)$, total head steps are at most $2K(2b+1) = O(\frac{\log B_0}{B_0} w_{j+1}) = o(w_{j+1})$.
+        \item Skip each block's $\ell_r$-bit payload by decrementing a little-endian binary counter from $\ell_r$ to~$0$, costing at most $4\ell_r + O(\log B_0)$ steps per block, summing to $O(|z_{R^*}|) = O(w_{j+1}) = o(n)$ (verified by exact head-step simulation in Suite~3D).
+        \item If any block overruns $|z_{R^*}|$, if $\sum_{r=1}^K s_r \ne S_{R^*}$, or if \emph{any trailing padding bit} after the $2w_{\mathrm{rem}}$ remainder bits is nonzero, the cut-half value is~$0$, so halt and accept iff $t_j = 0$.
+        \item Otherwise, branch ($\forall$ if $t_j = 1$, $\exists$ if $t_j = 0$) over $r^* \in \{0, \dots, K\}$: for $r^* < K$ (recording block $r^*$'s payload during the linear scan) compute $[\ell_{r^*} = \ceil{\log_2 D(2H + s_{r^*})}] \land [\gamma_{r^*} < D(2H + s_{r^*})] \land \widetilde{L}_{R^*, r^*}$ in deterministic time $2^{O(B_0)} = 2^{O((\log a)^3)} = n^{o(1)} = o(n)$ and accept iff the result equals $t_j$; for $r^* = K$ check the $2w_{\mathrm{rem}}$ remainder bits of $X_{w_{\mathrm{rem}}}$ against frame~$j$ ($O(B_0)$ time plus one $O(n)$ seek) and accept iff the equality bit equals $t_j$. \emph{Soundness against corrupted $\ell_r$:} if any block carries a falsified $\ell_r$, the \emph{first} corrupted block $r_0$ is reached at its exact true prefix offset and evaluates to~$0$, making the conjunction exact.
+    \end{enumerate}
+    \item \emph{Internal rectangle $R^*$:} Verify the conjunction $X_{w_{\mathrm{rem}}} \land B(0, K, S_{R^*} + 2KH) = t_j$ by branching ($\forall$ for $t_j = 1$, $\exists$ for $t_j = 0$) between checking $X_{w_{\mathrm{rem}}}$ ($O(B_0)$ time plus one $O(n)$ seek into frame~$j$) and evaluating $B(0, K, S_{R^*} + 2KH) := [z^{S_{R^*}+2KH}]\prod_{r=0}^{K-1} f_r(z) \pmod 2$ via a \emph{balanced binary XOR-tree} of depth $\ceil{\log_2 K} \le a$ (verified exact in Suite~3C): at node $[L, R)$ with midpoint $M$ and shifted target $S$, unwrap the $\le 2a$-bit parity sum $\bigoplus_{S_L=0}^S B(L, M, S_L) \cdot B(M, R, S - S_L)$ in $O(a)$ alternating time (if $S_L > S$, the summand evaluates to~$0$, so halt and accept iff the local target bit is~$0$), compute $S - S_L$ in $O(a)$ time, and branch to one half. Total tree time is $O(a^2)$; at the single terminating leaf $r^*$, seek \emph{once} into frame $j$ ($O(E_j) = O(n)$) to read $(I_{r^*}, \alpha_{r^*}, J_{r^*}, \beta_{r^*})$ and evaluate $\widetilde{\Delta}_{s_{r^*}}$ deterministically in $2^{O(B_0)} = n^{o(1)} = o(n)$ time.
+    \item \emph{Base case ($j = d$):} Identical to~\cite[Theorem~4]{Wil26} ($O(a^2) + O(n)$ once at the leaf).
+\end{itemize}
+Every root-to-leaf computation path runs in $o(n) + O(\sum_{j=0}^{d-1} E_j) + O(n) = O(n)$ alternating time.
+\end{proof}
+
+\begin{remark}[Fixed-$q$ Exponents]
+Even for constant moment order $q$ (without growing $q^*$), Symmetric Free-Fermion Telescoping yields $\gamma_q = \frac{1}{2\log_2(2(1 + 2/q))}$: already $0.1934$ at $q = 1$ (plain Chebyshev, $12.7\times$ above~\cite[Open Question~2]{Wil26}), $0.2500$ at $q = 2$, $0.3366$ at $q = 5$, $0.3959$ at $q = 10$, $0.4732$ at $q = 50$, and $0.4861$ at $q = 100$ (Suite~3E).
+\end{remark}
+
+\section{Theorem 3: Size--Cutwidth Pareto Frontier in \texorpdfstring{$\SPACE[O(n)] \cap \ATIME[O(n)]$}{SPACE[O(n)] cap ATIME[O(n)]}}
+\label{sec:thm2}
+
+\begin{theorem}[Generalized Williams Theorem~2]
+\label{thm:thm2}
+There exists a universal constant $C > 0$ such that for every constructible power of two $R = R(n) \in [C\log n,\, \frac{1}{12}\sqrt{n}]$, there is an explicit family $W_n^{(R)} : \{0,1\}^n \to \{0,1\}$ in $\SPACE[O(n)] \cap \ATIME[O(n)]$ such that every fan-in-2 Boolean circuit computing $W_n^{(R)}$ has either
+\[
+  \text{size }\; \Omega\!\left(\frac{R n}{\log n}\right) \qquad\text{or}\qquad \text{cutwidth }\; \Omega\!\left(\frac{n}{R}\right).
+\]
+In particular, at $R = \Theta(\sqrt{n})$ we obtain size $\Omega(n^{3/2}/\log n)$ or cutwidth $\Omega(\sqrt{n})$ in $\SPACE[O(n)] \cap \ATIME[O(n)]$.
+\end{theorem}
+
+\begin{proof}
+Set $\ell := \floor{n/(1000R)}$, $\beta := \floor{n/(4R^2)}$, $w := \beta R$, $\sigma_{\max} := \floor{Rn/(10^5 a)}$, and $t_{\max} := \floor{n/(400R)}$ inside Williams's $\Z_2^k$-indexed $R$-site warm-up construction~\cite[Section~2]{Wil26} ($R = 2^k$). Checking all four inequalities (verified at both extremes $R_{\mathrm{lo}} = \Theta(\log n)$ and $R_{\mathrm{hi}} = \Theta(\sqrt{n})$ for $n = 2^{60}, 2^{80}, 2^{100}$ in Suite~4A):
+\begin{enumerate}
+    \item $R \le \frac{1}{12}\sqrt{n} \implies \beta \ge 36 \ge 32$ and $\beta/2 - 2 \ge \beta/4 \ge n/(20R^2)$, leaving $> \frac{1}{5}R - 2 > 0$ greedy detour columns;
+    \item $R \ge C a$ (with $C = 4 \cdot 10^5$) guarantees Lists~1--2 and List~3 checks take $(4w + 8\ell + 6)a + \frac{2n}{R}\cdot 8a = O(na/R) \le \frac{n}{10^4}$ bits while gate records take $(\frac{4\sigma_{\max}}{R} + 1)8a < \frac{n}{3000}$ bits, all fitting inside $R\ell \ge \frac{n}{2000}$;
+    \item Input length is $< 0.30 n$ and deterministic work space is $< 0.60 n$ uniformly for all $R$.
+\end{enumerate}
+
+\paragraph{Membership in $\ATIME[O(n)]$.}
+Even at $R = \Theta(\sqrt{n})$ (where $\sigma_{\max} = \Theta(n^{3/2}/\log n) \gg n$), each column $\nu \in \{0,1\}^k$ stores only its $1/R$-slice of $m_{\mathrm{gate}} \le \frac{4\sigma_{\max}}{R} + 1 = O(n/\log n)$ gates; $R$ cancels completely. Mode~$0$, Check~(i) ($E_\delta^{\mathrm{out}} = X_{\nu\oplus\delta}$), and validating all headers, index ranges, and topological gate ordering in column $\nu$ of $\hat{P}$ are verified beforehand via $O(a^2)$-time universal branching over one message or record. To evaluate $T_\nu^{\hat{P}}$ on a random-access ATM in $O(n)$ time, unwrap the $\le 0.52 n$ List~1 + List~2 private bits in $O(n)$ alternating time, leaving a target $t \in \{0,1\}$ for $\bigwedge_{\nu'\in\{0,1\}^k} \PASS(\nu') \stackrel{?}{=} t$:
+\begin{itemize}
+    \item \emph{If $t = 1$:} Universally pick $\nu'$, existentially guess the unique topological gate-output vector $y \in \{0,1\}^{m_{\mathrm{gate}}}$ ($O(n/\log n)$ bits), and universally pick one gate $g \in [m_{\mathrm{gate}}]$ or one check $q \in [m_{\mathrm{chk}}]$ to verify under $y$ ($O(a^2)$ input-record read + one $O(n)$ tape seek).
+    \item \emph{If $t = 0$:} Existentially guess $(\nu' \in \{0,1\}^k,\, y \in \{0,1\}^{m_{\mathrm{gate}}},\, q^* \in [m_{\mathrm{chk}}])$, and \emph{universally} verify both `(all gates $g \in [m_{\mathrm{gate}}]$ are consistent with $y$)' and `(check $q^*$ evaluates to $0$ under $y$)'. By topological uniqueness of $y$, an accepting branch exists iff $\exists \nu' : \PASS(\nu') = 0$ (verified 50/50 in Suite~4B).
+\end{itemize}
+Every branch runs in $O(n)$ alternating time.
+\end{proof}
+
+\section{Theorem 4: Complete \texorpdfstring{$\PTIME$}{Parity-TIME} Sweep and Flattening Barrier}
+\label{sec:ptime}
+
+\begin{theorem}[{$\PTIME$} Circuit Lower Bounds and Flattening Barrier]
+\label{thm:ptime}
+Let $\PTIME_{\mathrm{RATM}}[T(n)]$ denote the class of languages decided in time $T(n)$ by a random-access parity Turing machine with $O(\log n)$-time random-access seeks and $O(1)$-time sequential tape steps (cf.~\cite{CKS81,Ruz81,Wil26}), and let $\PTIME_{\mathrm{multi}}[T(n)]$ denote sequential multi-tape parity Turing machines. Then:
+\begin{enumerate}
+    \item \emph{(Random-access $\oplus\mathrm{TM}$):} For every constant $\gamma < 1/2$, there exists $c_\gamma > 0$ such that
+    \[
+      \PTIME_{\mathrm{RATM}}[O(n(\log n)^\gamma)] \;\not\subseteq\; \SIZE\bigl(c_\gamma n(\log n)^\gamma\bigr)
+    \]
+    (hence $\PTIME_{\mathrm{RATM}}[O(n(\log n)^{\gamma'})] \not\subseteq \SIZE(n(\log n)^\gamma)$ for every $\gamma < \gamma' < 1/2$). Moreover, for every time-constructible $f(n) = \omega(1)$,
+    \[
+      \PTIME_{\mathrm{RATM}}[O(n \cdot f(n))] \;\not\subseteq\; \SIZE(O(n)).
+    \]
+    \item \emph{(Sequential multi-tape $\oplus\mathrm{TM}$):} For every constant $\gamma < 1/2$, $\PTIME_{\mathrm{multi}}[O(n(\log n)^{\gamma+1})] \not\subseteq \SIZE(c_\gamma n(\log n)^\gamma)$, and for every time-constructible $f(n) = \omega(1)$, $\PTIME_{\mathrm{multi}}[O(n\log n \cdot f(n))] \not\subseteq \SIZE(O(n))$.
+    \item \emph{(Flattening Barrier):} Flattening the depth-$d$ parity tree of a final site $s$ into one $\oplus$-quantifier inevitably guesses $\Omega(\lambda n)$ bits, blocking $\PTIME[O(n)] \not\subseteq \SIZE(\omega(n))$ by flattening alone.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Fix $\gamma < 1/2$ and choose constants $q = O((1/2 - \gamma)^{-1})$ and $B_0 = O((1/2 - \gamma)^{-2})$ so that Symmetric Free-Fermion Telescoping with fixed-$q$ Lemma~\ref{lem:2q} achieves maximum exponent $\gamma_q > \gamma$ at maximum ladder depth $d_{\max}$. To match the target exponent $\gamma$ in both runtime and circuit lower bound, stop the compression ladder early at depth $d' := \ceil{\gamma \log_{1/\rho}(\log_2 n)} \le d_{\max}$, yielding $\lambda = \rho^{-d'} = \Theta((\log n)^\gamma)$. For any constructible $f(n) = \omega(1)$, replace $f(n)$ by $\tilde{f}(n) := \min\bigl(f(n),\, (\log_2 n)^{1/4}\bigr) = \omega(1)$ and stop at $d' := \ceil{\log_{1/\rho} \tilde{f}(n)} \le d_{\max}$, yielding $\lambda = \Theta(\tilde{f}(n)) = O(f(n))$.
+\begin{itemize}
+    \item \emph{Phase~1 (Deterministic $o(n)$ + Bit-Major $\ell \times R$ Transpose):} Compute $\pi_0, \dots, \pi_{d'-1}$ deterministically in $o(n)$ time via Lemma~\ref{lem:2q}. Before evaluating base-case records, transpose each of the $J/R$ owned columns $\hat{P}_{*,c}$ ($c \in \Own_s(h)$) from row-major ($R \times \ell$) to \emph{bit-major} ($\ell \times R$) layout once in Phase~1. Total bits across all $J/R$ owned columns are $J\ell = \frac{20a J^2\beta}{R} \le \frac{5a\lambda n}{R}$, so bit-by-bit transposition on a random-access $\oplus\mathrm{TM}$ takes time
+    \[
+      O(J\ell \cdot a) \;=\; O\!\left(\frac{a^2\lambda n}{R}\right) \;=\; O(\lambda n) \qquad \bigl(\text{using } R = \Theta(a^2)\bigr)
+    \]
+    (verified in Suite~4C: coefficient $\le 0.5\lambda n$).
+    \item \emph{Phase~2 (Single Flattened Parity Sum):} Since site $s$ owns $N_j/R$ level-$j$ sites, flattening all $d'$ levels guesses $B_j = \frac{N_j}{R} E_j < \frac{N_{j+1}^2 w_{j+1}}{R} = \rho^{d'-1-j} J^2\beta$ wire bits at level $j$, totaling $B_{\mathrm{tot}} = \sum_{j=0}^{d'-1} B_j < \frac{J^2\beta}{1-\rho} = O(\lambda n)$ bits. For every internal rectangle $R$ (and any trivial-cut fallback bottom half), also guess $(s_1, \dots, s_K)$ inside $\oplus$---adding only $O(\frac{\log B_0}{B_0} B_{\mathrm{tot}}) = O(\lambda n)$ guessed bits so all $K$ blocks evaluate deterministically in $O_{B_0}(w)$ time.
+    \item \emph{Deterministic Verification:} All cut and internal rectangles total $O(\lambda n)$ bits and verify in $O_{B_0}(\lambda n)$ time. For the $\frac{2J^2\beta}{R}$ base-case records evaluated across all $R = \Theta(a^2)$ copies $\nu \in [R]$, both label blocks and (after the Phase-1 transpose!) local-bit slices are \emph{contiguous $R$-bit streams}, amortizing every $O(a)$ random-access seek to $O(1 + a/R) = O(1)$ bit-steps/bit and giving $O(J^2\beta) = O(\lambda n)$ total time on $\PTIME_{\mathrm{RATM}}$. On a sequential multi-tape $\oplus\mathrm{TM}$, merge-sorting the $O(\lambda n / R)$ accesses to $R$-bit blocks multiplies runtime by $\log n$, giving $O(\lambda n \log n)$.
+    \item \emph{Barrier (3):} Final site $s$ owns $J/R$ initial columns incident to $\frac{J^2\beta}{2} = \Theta(\lambda n)$ base wire bits of $K_J$, forcing $\Omega(\lambda n)$ guessed bits in any flattened parity sum. \qedhere
+\end{itemize}
+\end{proof}
+
+\section{Matching Structural and Spectral Barriers at \texorpdfstring{$\gamma = 1/2$}{gamma = 1/2}}
+\label{sec:barriers}
+
+Having reached $\gamma = 1/2$ tightly on 2D grids (Theorems~\ref{thm:space}--\ref{thm:ptime}), we now prove five complementary impossibility theorems showing why $\gamma = 1/2$ is a remarkably rigid structural ceiling.
+
+\subsection{Hahn--Banach \texorpdfstring{$m$}{m}-Axis 2D-Square Ceiling}
+
+On an $m$-axis grid $g_1 \times \dots \times g_m$ ($N = \prod_{k=1}^m g_k$, $m \ge 2$), the site-exponent ratios $D_k := \log N / \log g_k$ satisfy $\sum_{k=1}^m D_k^{-1} = 1$, and contracting axis $k$ by $\bar{\rho}_k \le D_k^{-\gamma}$ attains exponent $\gamma$ iff $\sum_{k=1}^m \bar{\rho}_k^{1/\gamma} \le 1$. Thus surpassing $\gamma = 1/2$ requires fixed thresholds $\bar{\boldsymbol{\rho}} \in [0,1]^m$ with $\|\bar{\boldsymbol{\rho}}\|_2 < 1$ such that every parity-sum term $\mathbf{t}$ satisfies $\rho_k(\mathbf{t}) \le \bar{\rho}_k$ for at least one axis $k$.
+
+\begin{theorem}[Hahn--Banach $m$-Axis 2D-Square Ceiling]
+\label{thm:hahn}
+Let $m \ge 2$, let $\{R_j\}$ be any weighted collection ($\alpha_j \ge 0$, $\sum_j \alpha_j = 1$) of 2D crossing squares on an $m$-axis grid, where square $j$ has row-cut on nonempty proper subset $S_j \subsetneq [m]$ and column-cut on $\bar{S}_j := [m] \setminus S_j$, and suppose each square's continuous rank-ratio curve $(\rho_{\mathrm{row}}(t_j), \rho_{\mathrm{col}}(t_j))$ connecting $(1,0)$ to $(0,1)$ obeys $\rho_{\mathrm{row}}^2 + \rho_{\mathrm{col}}^2 \ge 1$. Then for every threshold vector $\bar{\boldsymbol{\rho}} \in [0,1]^m$ with $\|\bar{\boldsymbol{\rho}}\|_2 < 1$, there exists a single deterministic term $\mathbf{t}^*$ violating all $m$ thresholds simultaneously ($\rho_k(\mathbf{t}^*) > \bar{\rho}_k$ for all $k \in [m]$). Hence no $m$-axis grid using any mixture of 2D crossing squares can beat $\gamma = 1/2$.
+\end{theorem}
+
+\begin{proof}
+For each square $j$, $\theta(t_j) = \operatorname{atan2}(\rho_{\mathrm{col}}(t_j), \rho_{\mathrm{row}}(t_j))$ varies continuously from $0$ to $\pi/2$; by the Intermediate Value Theorem, every point $(a_j, b_j)$ in the convex unit quarter-disk $D_j := \{(a,b)\in\R_{\ge 0}^2 : a^2+b^2 \le 1\}$ is coordinatewise $\le (\rho_{\mathrm{row}}(t_j), \rho_{\mathrm{col}}(t_j))$ for some $t_j$. Thus every point of the compact convex body $K_0 := \{\sum_j \alpha_j(a_j\1_{S_j} + b_j\1_{\bar{S}_j}) : (a_j,b_j)\in D_j\}$ is coordinatewise $\le \boldsymbol{\rho}(\mathbf{t})$ for some $\mathbf{t}$. For every $\mathbf{w} \in \R_{\ge 0}^m \setminus \{0\}$, putting $W(S) := \sum_{k\in S} w_k \ge 0$, the support function of $K_0$ satisfies
+\[
+  h_{K_0}(\mathbf{w}) \;=\; \sum_j \alpha_j \sqrt{W(S_j)^2 + W(\bar{S}_j)^2} \;\ge\; \sum_j \alpha_j \sqrt{\sum_{k\in S_j} w_k^2 + \sum_{k\notin S_j} w_k^2} \;=\; \|\mathbf{w}\|_2 \;=\; h_{B_2^+}(\mathbf{w}),
+\]
+where $B_2^+ := \{u \in \R_{\ge 0}^m : \|u\|_2 \le 1\}$. For $\mathbf{w} \notin \R_{\ge 0}^m$, $h_{K_0 - \R_{\ge 0}^m}(\mathbf{w}) = +\infty$. By Hahn--Banach on closed convex $K_0 - \R_{\ge 0}^m$, we obtain $B_2^+ \subseteq K_0 - \R_{\ge 0}^m$. Taking $\epsilon := (1 - \|\bar{\boldsymbol{\rho}}\|_2)/(2\sqrt{m}) > 0$ puts $u := \bar{\boldsymbol{\rho}} + \epsilon\mathbf{1} \in B_2^+$, yielding $\mathbf{t}^*$ with $\boldsymbol{\rho}(\mathbf{t}^*) \ge u > \bar{\boldsymbol{\rho}}$.
+\end{proof}
+
+For symmetric $m = 3$ mixtures, $h_{K_0}(\mathbf{1}) = \sqrt{5}$ and symmetry put $(\frac{\sqrt{5}}{3}, \frac{\sqrt{5}}{3}, \frac{\sqrt{5}}{3}) \in K_0$, forcing $\gamma \le \frac{\log(3/\sqrt{5})}{\log 3} \approx 0.26751$; even $3$-species free fermions on a $3$-cube incur cut energy $\frac{10}{3}H$ vs.\ naive $4w_0$, giving $\rho = \frac{\sqrt{10}}{4} \approx 0.79057$ and $\gamma_3 = \frac{\log_2(4/\sqrt{10})}{\log_2 3} = 0.21391 < 1/2$ (Suite~5A).
+
+\subsection{Global Euclidean Spectral Wall for All \texorpdfstring{$t$}{t}-Cubes (Strengthening~\texorpdfstring{\cite[Theorem~5]{Wil26}}{[Wil26, Thm. 5]})}
+
+Williams's elementary Theorem~5~\cite[\S11]{Wil26} proved $\sum_{j=1}^t r_j \ge 2^{\binom{t-1}{\floor{t/2}} w}$ for the $t$-cube antipodal crossing predicate $T_t^{(w)}(x) = \prod_{c_1=0} [x_c = x_{\bar{c}}]$, giving $\rho_t \ge \binom{t-1}{\floor{t/2}}/2^{t-1}$---which at $t = 3, 4$ still permitted $\gamma_3 = 0.6309$ and $\gamma_4 = 0.7075$. Over any field admitting flat Euclidean spectral points in Strassen's asymptotic spectrum (established unconditionally over every field $\F$ in~\cite{Ope26b}), the following $6$-line proof closes the gap completely for \emph{all} $t \ge 2$ simultaneously (verified in \texttt{verify\_beyond\_half.py} Part~1).
+
+\begin{theorem}[Global Euclidean Spectral Wall for $t$-Cubes]
+\label{thm:spectral}
+Let $t \ge 2$ and let $\F$ be any field admitting flat Euclidean spectral points in $\R^t$~\cite{Ope26b}. Suppose $T_t^{(w)} = \sum_{j=1}^t \sum_{\alpha=1}^{M_j} F_{j,\alpha}$ over $\F$, where $\log_2(\sum_j M_j) = o(2^t w)$ and each $F_{j,\alpha}$ has bipartition rank at most $2^{2^{t-1}\rho_j w}$ across coordinate cut $j$ (out of naive cut width $2^{t-1} w$). Then
+\[
+  \sum_{j=1}^t \rho_j^2 \;\ge\; 1 - o(1),
+\]
+so every $t$-dimensional cube-merging ladder ($t \ge 2$) is unconditionally capped at $\gamma \le 1/2$.
+\end{theorem}
+
+\begin{proof}
+Suppose toward a contradiction that $\sum_{j=1}^t \rho_j^2 < 1 - \varepsilon$. Perturbing any zero $\rho_j$ to tiny $\eta > 0$ keeping $\sum \rho_j^2 < 1$, put $a_j := \rho_j > 0$, so $\|a\|_2 < 1$ and $\frac{a_j}{\|a\|_2} > \rho_j$ for every $j \in [t]$. Embed the $2^t$ cube corners $c \in \{-1,+1\}^t$ into $\R^t$ at $v(c) := (a_1 c_1, \dots, a_t c_t)$. Every antipodal pair $(c, -c)$ has Euclidean distance $2\|a\|_2$, so the flat Euclidean demand price of $T_t^{(w)}$ (with $2^{t-1}$ antipodal edges of width $w$) is $H(T_t^{(w)}) = 2^{t-1}(2\|a\|_2) w = 2^t \|a\|_2\, w$.
+
+For any branch-$j$ summand $F_{j,\alpha}$ (a rank-$\le 2^{2^{t-1}\rho_j w}$ bridge between the two half-cubes $c_j = \pm 1$), place two hubs at $p_j^\pm := (0, \dots, \pm h a_j, \dots, 0)$ with small $h > 0$. Each corner $c$ sits at distance $\sqrt{\|a\|_2^2 - (2h - h^2)a_j^2}$ from its hub $p_j^{c_j}$, while the bridge has length $2 h a_j$ and width $2^{t-1}\rho_j w$. Thus every summand satisfies
+\begin{align*}
+  H(F_{j,\alpha}) &\;\le\; 2^t w\sqrt{\|a\|_2^2 - (2h - h^2)a_j^2} + (2^{t-1}\rho_j w)(2 h a_j) \\
+  &\;=\; 2^t w\!\left(\|a\|_2 + h a_j\!\left(\rho_j - \frac{a_j}{\|a\|_2}\right) + O(h^2)\right) \;<\; 2^t \|a\|_2\, w
+\end{align*}
+for sufficiently small $h > 0$. Subadditivity of spectral points over the $2^{o(2^t w)}$ summands yields a contradiction for large $w$.
+\end{proof}
+
+\begin{remark}[Elementary LTF Bounds and Coupled Grids]
+Replacing Majority in~\cite[Theorem~5]{Wil26} by any weighted Linear Threshold Function $f_\alpha(x) = \operatorname{sgn}(\sum_{j=1}^t \alpha_j x_j)$ gives an elementary (spectrum-free) bound $\max_j (\rho_j - I_j(\alpha)) \ge -o(1)$ with $I_j(\alpha) = \widehat{f_\alpha}(\{j\})$. By Parseval's identity, $\sum_{j=1}^t I_j(\alpha)^2 = \mathbf{W}^{=1}[f_\alpha] \le 1$ ($3/4$ at $t=3$, tending to $2/\pi \approx 0.6366$), strictly weaker than Theorem~\ref{thm:spectral}. On globally coupled $g_1 \times \dots \times g_t$ grids, halving each axis gives $2^t$ super-sites of size $N/2^t$ and yields $\sum_{j=1}^t (2^{t-1}\rho_j)^2 \ge 1$ directly (and sharp $\sum \rho_j^2 \ge 1$ for uniform antipodal compression).
+\end{remark}
+
+\subsection{Elementary Slice-Rank Hexagon Wall and Arbitrary-Field Non-Mask Barrier}
+
+To evade $\sum_{k=1}^t D_k^{-1} = 1$, one can replace a $t$-dimensional grid by the affine plane $\F_q^2$ ($N = q^2$), which admits $B = 3$ mutually orthogonal partitions---Rows ($r=\mathrm{const}$), Columns ($c=\mathrm{const}$), and Diagonals ($r+c=\mathrm{const}$)---all having $D_k = 2$. Over $\F_{2^m}^2$ ($m$ odd), non-aligned clique edges decompose into an exact $2$-fold cover of $6$-site hexagons $H_6^{(w)}$ (two disjoint triangles; verified on $\mathrm{GF}(8)^2$ in \texttt{verify\_beyond\_half.py} Part~2A), where any $\rho < 1/\sqrt{2}$ on the best of the three partitions would shatter $\gamma = 1/2$. The next elementary theorem (using zero asymptotic spectra!) blocks uniform $3$-partition compression completely.
+
+\begin{theorem}[Elementary Slice-Rank Wall for Affine-Plane Hexagons]
+\label{thm:hexagon}
+Over \textbf{every} field $\F$ (of any characteristic), suppose $H_6^{(w)} = \sum_{\alpha=1}^{M_1} F_\alpha^{\mathrm{row}} + \sum_{\beta=1}^{M_2} F_\beta^{\mathrm{col}} + \sum_{\gamma=1}^{M_3} F_\gamma^{\mathrm{diag}}$, where each $F_\alpha^{\mathrm{row}}$ (resp.\ $F_\beta^{\mathrm{col}}, F_\gamma^{\mathrm{diag}}$) is a $3$-site clique on the $3$ merged pairs of Rows (resp.\ Columns, Diagonals) with uniform edge width $\le 2\rho w$ (out of naive $2w$ per edge, $6w$ total). Then
+\[
+  \rho \;\ge\; 1 - \frac{\log_2(M_1 + M_2 + M_3)}{4w}.
+\]
+In particular, with $2^{o(w)}$ branches, uniform $3$-partition hexagon compression achieves zero asymptotic compression ($\rho \to 1$, $\gamma = 0$).
+\end{theorem}
+
+\begin{proof}
+Group the $6$ hexagon sites $\{0,1,2,3,4,5\}$ into three disjoint clusters $A := R_0 = \{0,1\}$, $B := C_0 = \{2,4\}$, and $C := D_2 = \{3,5\}$. Each pair of clusters shares exactly $2$ demand wires of width $w$ ($2w$ bits), so $H_6^{(w)}$ is identically the matrix multiplication tensor $\langle N, N, N \rangle$ with $N := 2^{2w}$. Because $A = R_0$ is unsplit in Rows, every $F_\alpha^{\mathrm{row}}$ has flattening rank $\le 2^{4\rho w} = N^{2\rho}$ across $A \mid (B, C)$; symmetrically, every $F_\beta^{\mathrm{col}}$ has rank $\le N^{2\rho}$ across $B \mid (A, C)$, and every $F_\gamma^{\mathrm{diag}}$ has rank $\le N^{2\rho}$ across $C \mid (A, B)$. Putting $r_i := M_i N^{2\rho}$ ($i = 1,2,3$) yields a slice-rank decomposition of $\langle N, N, N \rangle$ with $r_1 + r_2 + r_3$ slices.
+
+Pass to $\overline{\F}$ (preserving ranks) and let $V_A, V_B, V_C \subseteq M_N(\overline{\F})$ be subspaces of codimensions $\le r_1, r_2, r_3$ annihilating the $A$-, $B$-, $C$-slices respectively; then $\tr(XYZ) = 0$ for all $(X,Y,Z) \in V_A \times V_B \times V_C$. By Flanders's theorem~\cite{Fla62} over infinite $\overline{\F}$ (every subspace of $N\times N$ matrices of rank $\le k-1$ has dimension $\le (k-1)N$), $V_A$ contains a matrix $X$ of rank $k$ with $kN \ge \dim V_A \ge N^2 - r_1$. Left multiplication $L_X(Y) = XY$ has kernel dimension $(N-k)N$, so $\dim L_X(V_B) \ge \dim V_B - (N-k)N \ge kN - r_2 \ge N^2 - r_1 - r_2$. Since $L_X(V_B) \subseteq V_C^\perp$ under the nondegenerate trace pairing, $r_3 \ge \dim L_X(V_B) \ge N^2 - r_1 - r_2$, giving $(M_1 + M_2 + M_3) 2^{4\rho w} = r_1 + r_2 + r_3 \ge N^2 = 2^{4w}$. Taking $\log_2$ finishes the proof.
+\end{proof}
+
+Even non-uniform star decompositions beating $1/\sqrt{2}$ at $w = 1$ (e.g.\ $H_6^{(1)} = T_1 + T_{2a} + T_{2b}$ with widths $4/6, 3/6, 4/6$) fail to lift to $w \ge 2$: in \texttt{verify\_beyond\_half.py} Part~3C, the mixed layer $(1,1,0)$ of $(T_1 + T_{2a} + T_{2b})^{\otimes 2}$ already jumps to $\rho_{\mathrm{lb}} = 0.8509 > 1/\sqrt{2}$.
+
+Finally, what if one leaves the mask span altogether on the 2D square $X_w = P + Q$ over an arbitrary field $\F$? Viewing a row-rank-$r_1$ matrix $P(x,y,u,v) = \sum_{i=1}^{r_1} F_i(x,y)G_i(u,v)$ across the column cut $(x,u) \mid (y,v)$ turns $X_w$ into the $N^2 \times N^2$ swap operator $\SWAP_N(x \otimes u) = u \otimes x$ ($N = 2^w$) and $P$ into $\sum_{i=1}^{r_1} A_i \otimes B_i$. For rank~$1$, no non-mask split can beat $P = e^{\otimes w}$ over \emph{any} field:
+
+\begin{proposition}[Exact Arbitrary-Field Non-Mask Rank Barrier]
+\label{prop:swap}
+For every field $\F$ (of any characteristic) and every integer $N \ge 1$,
+\[
+  \min_{A, B \in M_N(\F)} \rank(\SWAP_N - A \otimes B) \;=\; \binom{N}{2},
+\]
+attained at $A = B = I_N$ (corresponding to $P = e^{\otimes w}$).
+\end{proposition}
+
+\begin{proof}
+At $A = B = I_N$, $\SWAP_N - I_N\otimes I_N$ vanishes on $\{e_i \otimes e_i\}$ and sends $e_i \otimes e_j \mapsto e_j \otimes e_i - e_i \otimes e_j$ ($i < j$), spanning the $\binom{N}{2}$-dimensional antisymmetric subspace (including in char~$2$). For the lower bound, work over $\overline{\F}$.
+\begin{itemize}
+    \item \emph{Case~1 ($A, B$ invertible):} Multiplying $M := \SWAP_N - A\otimes B$ on the left by $A^{-1}\otimes I_N$ and on the right by $I_N\otimes B^{-1}$ reduces $M$ to $T_C - I_{N^2}$ where $C := A^{-1}B^{-1}$ and $T_C(x\otimes y) := Cy \otimes x$. Choose a basis $e_1, \dots, e_N$ in which $C$ is upper triangular ($C e_i \in \operatorname{span}\{e_1,\dots,e_i\}$), and split $\overline{\F}^N\otimes\overline{\F}^N = L \oplus D \oplus U$ with $L := \operatorname{span}\{e_j\otimes e_i : i < j\}$, $D := \operatorname{span}\{e_i\otimes e_i\}$, $U := \operatorname{span}\{e_a\otimes e_b : a < b\}$. For every $e_j\otimes e_i \in L$ ($i < j$), $T_C(e_j\otimes e_i) = (Ce_i)\otimes e_j \in U$. Since $U \cap L = \{0\}$, projecting onto $L$ along $D \oplus U$ gives $\Pi_L \circ (I - T_C)|_L = \Id_L$, hence $\rank(M) \ge \dim L = \binom{N}{2}$.
+    \item \emph{Case~2 ($A$ or $B$ singular):} Induct on $N$ ($N=1$ is trivial). By $\SWAP_N$-conjugation assume $A$ is singular, pick $0 \ne v \in \ker A$, and split $\overline{\F}^N = V_0 \oplus H$ ($V_0 = \operatorname{span}\{v\}$, $\dim H = N-1$) with projection $\pi_H$ onto $H$. Under $(V_0\otimes \overline{\F}^N) \oplus (H\otimes\overline{\F}^N) \to (\overline{\F}^N\otimes V_0) \oplus (\overline{\F}^N\otimes H)$, $M$ maps $V_0\otimes\overline{\F}^N$ isomorphically onto $\overline{\F}^N\otimes V_0$ (rank~$N$, zero component in $\overline{\F}^N\otimes H$) and induces $\SWAP_{N-1} - (\pi_H A|_H)\otimes(\pi_H B|_H)$ on $H\otimes H$. Block upper-triangularity and induction give $\rank(M) \ge N + \binom{N-1}{2} = \binom{N}{2} + 1 > \binom{N}{2}$. \qedhere
+\end{itemize}
+\end{proof}
+
+\subsection{Trace Obstruction for Non-Binary Crossing Pencils}
+
+Can $\SPACE[O(n)]$ beat $\gamma = 1/2$ by evaluating sums over $\Z, \Q, \C$, or $\F_p$ ($p \ge 3$) instead of $\F_2$, or using holographic local basis changes~\cite{Val08}? Every invertible local transform $U_1 \otimes U_2 \otimes U_3 \otimes U_4$ preserves all bipartition ranks identically, while non-characteristic-$2$ linear pencils hit an exact trace obstruction.
+
+\begin{theorem}[Exact Trace Obstruction --- Necessary Condition]
+\label{thm:trace}
+Let $X_1(x,y,u,v) = [x=v][y=u]$ be the $q$-symbol crossing square over an arbitrary field $\F$, and let $X_1 = A + B$ be any linear split. Across the row cut $(x,y)\mid(u,v)$ and column cut $(x,u)\mid(y,v)$, both $X_1^{\mathrm{row}}$ and $X_1^{\mathrm{col}}$ are permutation matrices, and
+\[
+  \Tr\!\bigl((X_1^{\mathrm{row}})^{-1} A^{\mathrm{row}}\bigr) \;=\; \sum_{x,y \in [q]} A(x,y,y,x) \;=\; \Tr\!\bigl((X_1^{\mathrm{col}})^{-1} A^{\mathrm{col}}\bigr).
+\]
+Consequently, a \emph{doubly-nilpotent split}---where $(X_1^{\mathrm{row}})^{-1} A^{\mathrm{row}}$ is nilpotent and $(X_1^{\mathrm{col}})^{-1} B^{\mathrm{col}} = I_{q^2} - (X_1^{\mathrm{col}})^{-1} A^{\mathrm{col}}$ is nilpotent---can exist \textbf{only if} $\operatorname{char}(\F) \mid q$.
+\end{theorem}
+
+\begin{proof}
+On the row cut, $(X_1^{\mathrm{row}})^{-1} = (X_1^{\mathrm{row}})^\top$ maps $(u,v) \mapsto (v,u)$, so the $((u,v),(u,v))$-entry of $(X_1^{\mathrm{row}})^{-1} A^{\mathrm{row}}$ is $A(v,u,u,v)$, whose sum is $\sum_{x,y} A(x,y,y,x)$. On the column cut $(x,u)\mid(y,v)$, $(X_1^{\mathrm{col}})^{-1}$ maps $(y,v) \mapsto (v,y)$, so the $((y,v),(y,v))$-entry of $(X_1^{\mathrm{col}})^{-1} A^{\mathrm{col}}$ is $A(v,y,y,v)$, yielding the exact same sum. If both $(X_1^{\mathrm{row}})^{-1} A^{\mathrm{row}}$ and $I_{q^2} - (X_1^{\mathrm{col}})^{-1} A^{\mathrm{col}}$ are nilpotent, both traces vanish in $\F$, forcing $\Tr(I_{q^2}) = q^2 = 0$ in $\F$, i.e., $\operatorname{char}(\F) \mid q$.
+\end{proof}
+
+\noindent\textbf{Consequences (Verified in \texttt{verify\_paper1.py} Suite~5B):}
+\begin{itemize}
+    \item Over $\Z, \Q, \C, \F_3, \F_5$ on $q = 2$, doubly-nilpotent pencils do not exist; the canonical non-nilpotent split $X_1 = F + G_\Z$ (with $F = [x=y][u=v]$, having $(\rank_{\mathrm{row}}, \rank_{\mathrm{col}}) = (1, 4)$ for $F$ and $(4, 1)$ for $G_\Z$, with $3$ additional non-overlapping basis directions on each cut) has cut ratio $\rho_\Z(x) = \min\bigl(1,\, \frac{1}{2}(H_2(x) + x\log_2 3)\bigr)$, stalling at $\gamma \le 0.158042$.
+    \item When $\operatorname{char}(\F) \mid q$, note that $F = [x=y][u=v]$ is \emph{not} doubly nilpotent for $q = 3$ over $\F_3$ (on the column cut, $N_{\mathrm{col}} = I_9 - \SWAP_3$ obeys $N_{\mathrm{col}}^2 = 2N_{\mathrm{col}} \ne 0 \pmod 3$). Nevertheless, genuine doubly-nilpotent splits do exist at $q = 3$ over $\F_3$: Suite~5B explicitly verifies a $9 \times 9$ witness $A_{\F_3}$ with $\rank_{\mathrm{row}}(A_{\F_3}) = 6$, $\rank_{\mathrm{col}}(X_1 - A_{\F_3}) = 7$, and $N_{\mathrm{row}}^9 = N_{\mathrm{col}}^9 = 0 \pmod 3$.
+\end{itemize}
+
+\subsection{Alternation Tradeoff, Black-Box H\aa stad Barrier, and Non-Bleed into \texorpdfstring{$\mathrm{P}/\mathrm{NP}$}{P/NP}}
+
+\begin{theorem}[Alternation Tradeoff and Black-Box / Oracle Parity Barrier]
+\label{thm:hastad}
+\leavevmode
+\begin{enumerate}
+    \item \emph{(Block-Unwrapping Upper Bound):} For every constructible $g(n) \in [2, 2^{n/\log^2 n}]$, the circuit bound $\Omega\bigl(n\sqrt{\log n}/\log\log n\bigr)$ of Theorem~\ref{thm:atime} holds in $\ATIME[O(n g(n))]$ using $O(n / \log g(n) + \log^2 n)$ alternations; in particular, $O(n/\log\log n)$ alternations suffice in $\ATIME[O(n\log n)]$ and $O(n/\log n)$ in $\ATIME[O(n^{1+\varepsilon})]$.
+    \item \emph{(AM--GM Block Optimality and Black-Box / Oracle H\aa stad Bound):} Unwrapping an $E_0 = \Theta(n)$-bit parity sum in $k$ blocks of sizes $b_1 + \dots + b_k = E_0$ takes time $\ge \sum_{i=1}^k 2^{b_i} \ge k \cdot 2^{E_0/k}$ (forcing $k = \Theta(n)$ at $T = O(n)$). More generally, any \textbf{black-box / oracle} alternating Turing machine running in time $T(n)$ with $k(n)$ alternations that evaluates an arbitrary $E_0 = \Theta(n)$-bit parity sum $\bigoplus_{\epsilon \in \{0,1\}^{E_0}} F(\epsilon)$ requires
+    \[
+      k(n) \;=\; \Omega\!\left(\frac{n}{\log T(n)}\right).
+    \]
+    \item \emph{(Asymptotic Width Wall):} Since the history budget $2R|h| \le n$ with $|h| = \Omega(J^2)$ forces $w_L = \beta R = \Theta(\lambda n R / J^2) \ge \Omega(\lambda R^2) \to \infty$, finite-$w$ rank savings vanish completely.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Replace $1$-bit parity unwrapping in Theorem~\ref{thm:atime} by $B$-bit block unwrapping with $B := \floor{\log_2 g(n)}$ across all levels $j = 0, \dots, d-1$: existentially guess $2^B - 1$ child parities ($O(2^B)$ time) and universally pick $u \in \{0,1\}^B$. Across $\sum_{j=0}^{d-1} E_j = \Theta(n)$ bits this uses $2\sum_{j=0}^{d-1}\ceil{E_j/B} = O(n / \log g(n))$ alternations and time $O(\frac{n}{B} 2^B) = O(n g(n) / \log g(n))$, while the internal XOR-tree adds only $O(\log^2 n)$ alternations.
+
+(2) The block bound is AM--GM. For an arbitrary time-$T$, $k$-alternation oracle ATM evaluating $\PARITY_{N_{\mathrm{var}}}$ on $N_{\mathrm{var}} = 2^{E_0} = 2^{\Theta(n)}$ oracle leaves, standard conversion yields a depth-$(k+2)$ $\ACzero$ circuit of size $2^{O(T)}$ computing $\PARITY_{N_{\mathrm{var}}}$. By H\aa stad's switching lemma~\cite{Has86}, $2^{O(T)} \ge 2^{\Omega(N_{\mathrm{var}}^{1/(k+1)})} = 2^{\Omega(2^{\Theta(n)/(k+1)})}$, forcing $T = \Omega(2^{\Theta(n)/k})$ and hence $k = \Omega(n/\log T)$.
+
+(3) Immediate from $2RJ^2 \le O(n) \implies n/J^2 \ge \Omega(R) \implies \beta R = \Theta(\lambda n R / J^2) \ge \Omega(\lambda R^2) \to \infty$.
+\end{proof}
+
+In particular, any black-box / relativizing evaluation of Williams's parity-sum clique diagonalizer in polynomial time $T = \poly(n)$ requires $k = \Omega(n/\log n)$ alternations, ruling out direct transfer into $\mathrm{P}$, $\mathrm{NP}$, or $\Sigma_k\mathrm{TIME}[\poly(n)]$ for fixed $k$ without replacing parity-sum diagonalization by a non-parity (e.g.\ port-based) compressor.
+
+\section{Executable Verification Summary}
+\label{sec:verify}
+
+Two standalone Python suites accompanying this paper execute cleanly under \texttt{python3 -B -W error} (exit code~\texttt{0}):
+\begin{itemize}
+    \item \texttt{verification/verify\_paper1.py} (5 suites): verifies exact $\F_2$ free-fermion telescoping, explicit $(m,2h,2h',a,\gamma)$ factorizations, block-diagonal Pascal involution $C^{-1} = P_{\mathrm{blk}}^\top P_{\mathrm{blk}}$, and boundary vanishing at $H \in \{2.5, 3.0, 3.5\}$ (up to $42\times 42$ matrices, all $17$ shifts); the midpoint bound $\log_2 D(E) < c\sqrt{E}$ ($C_0=0$) across all $2{,}000$ half-integers $E \in [0.5, 1000]$; dynamic dyadic $c_{\mathrm{hi},n}$ integer-sqrt packing on $1{,}000$ random shift tuples with $B_0 \nmid w$; Theorem~\ref{thm:space} ($\le 5.50$-bit flat gap across $\log_2 a = 40\dots 640$) and Theorem~\ref{thm:atime} ($\le 7.86$-bit flat gap across $\log_2 a = 64\dots 2048$, Phase~1 $< n^{0.01}$, and $2^{10 B_0} < n^{10^{-10}}$); the balanced binary XOR-tree ($K=19$, $\deg=7$, all $134$ coefficients) and sequential multi-tape counter head-step simulation; Theorem~\ref{thm:thm2} bounds at both extremes $R_{\mathrm{lo}}, R_{\mathrm{hi}}$ ($n \in \{2^{60}, 2^{80}, 2^{100}\}$) and the $t=0$ DAG check (50/50); Theorem~\ref{thm:ptime} transpose bound $\le 0.5\lambda n$; Theorem~\ref{thm:hahn} ($12{,}000$ random configs for $m = 2\dots 7$); Theorem~\ref{thm:trace} (trace identity, disproof of $F = [x=y][u=v]$ mod~$3$, explicit $9\times 9$ $\F_3$ witness with $(\rank_{\mathrm{row}}, \rank_{\mathrm{col}}) = (6,7)$, and $q=2$ char-$0$ ceiling $0.158042$); and Theorem~\ref{thm:hastad} (block-unwrapping tradeoff check).
+    \item \texttt{verification/verify\_beyond\_half.py} (4 parts): verifies Theorem~\ref{thm:spectral} strict Euclidean separation for $t \in \{2, 3, 4, 5\}$ and the LTF/Parseval comparison; the $\mathrm{GF}(8)^2$ exact $2$-fold hexagon cover, Theorem~\ref{thm:hexagon} slice-rank check ($N \in \{2, 3\}$ over $\F_2, \F_3$), $w = 1$ identities and $w = 2$ mixing blowup ($0.8509 > 1/\sqrt{2}$); and common-supply / unrefreshed routing bounds.
+\end{itemize}
+
+\begin{thebibliography}{Ope26c}
+\small
+\raggedright
+\setlength{\itemsep}{2pt}
+
+\bibitem[Ant26]{Ant26}
+Claude (Anthropic), \emph{A $2^{o(n)}$ Time Algorithm for 3-SAT}, preprint \texttt{hexagon:2610.00577v1}, October 2026.
+
+\bibitem[Azu67]{Azu67}
+K.~Azuma, \emph{Weighted sums of certain dependent random variables}, Tohoku Mathematical Journal \textbf{19}(3) (1967), 357--367.
+
+\bibitem[CKS81]{CKS81}
+A.~K. Chandra, D.~C. Kozen, and L.~J. Stockmeyer, \emph{Alternation}, Journal of the ACM \textbf{28}(1) (1981), 114--133.
+
+\bibitem[Fla62]{Fla62}
+H.~Flanders, \emph{On spaces of linear transformations with bounded rank}, Journal of the London Mathematical Society \textbf{s1-37}(1) (1962), 10--16.
+
+\bibitem[Has86]{Has86}
+J.~H\aa stad, \emph{Almost optimal lower bounds for small depth circuits}, Proceedings of the 18th Annual ACM Symposium on Theory of Computing (STOC 1986), 6--20.
+
+\bibitem[Hoe63]{Hoe63}
+W.~Hoeffding, \emph{Probability inequalities for sums of bounded random variables}, Journal of the American Statistical Association \textbf{58}(301) (1963), 13--30.
+
+\bibitem[Kho26]{Kho26}
+K.~Khoruzhii, \emph{Crossing decomposition for subquadratic noncommutative circuits}, Lemmata, November~2, 2026 (revised November~4, 2026), \url{https://lemmata.iol.berlin/crossing-decomposition}.
+
+\bibitem[KW94]{KW94}
+V.~G. Kac and W.~Wang, \emph{Vertex operator superalgebras and their representations}, in \emph{Mathematical Aspects of Conformal and Topological Field Theories and Quantum Groups}, Contemporary Mathematics \textbf{175}, American Mathematical Society (1994), 161--191.
+
+\bibitem[LY22]{LY22}
+J.~Li and T.~Yang, \emph{$3.1n - o(n)$ circuit lower bounds for explicit functions}, Proceedings of the 54th Annual ACM SIGACT Symposium on Theory of Computing (STOC 2022), 1180--1193.
+
+\bibitem[Luc78]{Luc78}
+\'E.~Lucas, \emph{Th\'eorie des fonctions num\'eriques simplement p\'eriodiques}, American Journal of Mathematics \textbf{1} (1878), 184--240 and 289--321.
+
+\bibitem[McD89]{McD89}
+C.~McDiarmid, \emph{On the method of bounded differences}, in \emph{Surveys in Combinatorics}, LMS Lecture Note Series \textbf{141}, Cambridge University Press (1989), 148--188.
+
+\bibitem[Ope26a]{Ope26a}
+OpenAI, \emph{The Exponential Time Hypothesis Is False}, preprint and Lean formalization, October 25, 2026.
+
+\bibitem[Ope26b]{Ope26b}
+OpenAI, \emph{Euclidean geometry in the asymptotic spectrum of tensors}, preprint and Lean formalization, November 24, 2026.
+
+\bibitem[Ope26c]{Ope26c}
+OpenAI, \emph{The matrix multiplication exponent is nine fourths}, preprint and Lean formalization, November 24, 2026.
+
+\bibitem[Ruz81]{Ruz81}
+W.~L. Ruzzo, \emph{On uniform circuit complexity}, Journal of Computer and System Sciences \textbf{22}(3) (1981), 365--383.
+
+\bibitem[Str88]{Str88}
+V.~Strassen, \emph{The asymptotic spectrum of tensors}, Journal f\"ur die reine und angewandte Mathematik \textbf{384} (1988), 102--152.
+
+\bibitem[Val08]{Val08}
+L.~G. Valiant, \emph{Holographic algorithms}, SIAM Journal on Computing \textbf{37}(5) (2008), 1565--1594.
+
+\bibitem[Wil26]{Wil26}
+R.~Williams, \emph{A Simpler Superlinear Circuit Lower Bound for Linear Space}, manuscript, December 13, 2026.
+
+\end{thebibliography}
+
+\end{document}

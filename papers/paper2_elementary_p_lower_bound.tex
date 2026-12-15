@@ -1,0 +1,683 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=green!45!black,urlcolor=blue!60!black]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{proposition}[lemma]{Proposition}
+\newtheorem{corollary}[lemma]{Corollary}
+
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\PP}{\mathsf{P}}
+\newcommand{\NP}{\mathsf{NP}}
+\newcommand{\SIZE}{\mathsf{SIZE}}
+\newcommand{\SPACE}{\mathsf{SPACE}}
+\newcommand{\ATIME}{\mathsf{ATIME}}
+\newcommand{\Ljoint}{L_{\mathrm{joint}}}
+\newcommand{\Cmot}{C_{\mathrm{mot}}}
+\newcommand{\rsp}{r_{\mathrm{sp}}}
+\newcommand{\calI}{\mathcal{I}}
+\newcommand{\calL}{\mathcal{L}}
+\newcommand{\calD}{\mathcal{D}}
+\newcommand{\one}{\mathbf{1}}
+
+\allowdisplaybreaks[2]
+
+\title{\Large\bfseries An Elementary, Spectrum-Free Superlinear Boolean Circuit\\ Lower Bound in $\mathsf{P}$}
+
+\author{%
+  Gajesh Naik\thanks{Manuscript prepared with AI-assisted theorem discovery, independent adversarial auditing, and finite computer verification (GPT-6.3-Astra and Gemini 4 Neon). A standalone Python verification suite checking all seven exact finite algebraic, combinatorial, and scheduling components (\texttt{verification/verify\_paper2.py}) executes cleanly under \texttt{python3 -W error}.}\\
+  {\small\itshape (with GPT-6.3-Astra and Gemini 4 Neon)}%
+}
+
+\date{December 15, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We exhibit a single explicitly specified total language $\Ljoint \in \PP$ and prove unconditionally that there exist constants $\sigma_0 > 0$ and $N_0 \ge 1$ such that every unrestricted fan-in-$2$ Boolean circuit computing the $n$-bit slice of $\Ljoint$ requires strictly more than $n (\log_2 n)^{\sigma_0}$ gates for all $n \ge N_0$. In particular, for every pair of integers $C, R \ge 1$, the same fixed language satisfies $C_{B_2}(L_{\mathrm{joint}, n}) \ge C n (\log_2 \log_2 n)^R$ for all $n \ge N(C, R)$.
+
+This resolves Open Question~3 of Ryan Williams~\cite{Wil26} (\emph{``Can a direct, elementary proof, avoiding asymptotic spectra, yield a superlinear Boolean circuit lower bound for an explicit function in $\NP$ or $\PP$?''}) at full polylogarithmic strength in $\PP$. Unlike OpenAI's breakthrough lower bound for Element Distinctness~\cite{Ope26c}, which relies on Strassen's theory of asymptotic spectra of tensors~\cite{Str88} and its Euclidean geometric development~\cite{Ope26b}, every step of our proof is completely self-contained from elementary mathematics: linear algebra over $\F_2$ (a four-site canonical anticommutation identity $D_j L_i + L_i D_j = [i=j]I$), finite-dimensional compactness by box bisection, elementary probabilistic existence of a bounded-degree balancing graph, and a deterministic polynomial-time distributed diagonalization over paired memory banks. No external preprints are required.
+\end{abstract}
+
+\tableofcontents
+\medskip
+
+% ============================================================================
+\section{The statement, the language and the plan}\label{sec:statement}
+% ============================================================================
+
+\begin{center}
+\fboxsep=10pt
+\fbox{%
+\begin{minipage}{0.94\textwidth}
+\small
+\textbf{Context and Resolution of Williams's Open Question~3.}
+In November 2026, OpenAI~\cite{Ope26c} broke the decades-long linear barrier for general Boolean circuits (which had progressed to $3.1n - o(n)$ in~\cite{LY22} and subsequent $3.5n$--$4.5n$ improvements~\cite{MS26a,MS26b,MSW26}), proving $\PP \not\subseteq \SIZE(O(n))$ for Element Distinctness via Strassen's asymptotic spectrum of tensors~\cite{Str88} and its Euclidean geometric theory~\cite{Ope26b}. Shortly thereafter, Ryan Williams~\cite{Wil26} introduced a direct, elementary \emph{distributed diagonalization} method avoiding asymptotic spectra altogether, proving polylogarithmic superlinear Boolean circuit lower bounds in $\SPACE[O(n)]$ and $\ATIME[O(n)]$, and posed as Section~12, Open Question~3: \emph{``Can a direct, elementary proof, avoiding asymptotic spectra, yield a superlinear Boolean circuit lower bound for an explicit function in $\NP$ or $\PP$?''}
+
+The present paper answers this question affirmatively at full polylogarithmic strength in $\PP$, with a completely self-contained proof using zero external preprints. The argument combines a four-site $\F_2$ canonical anticommutation identity (\S\ref{sec:car}), a six-site strict scalar saving converted via adaptive trees into quadratic energy bounds (\S\ref{sec:energy}), a degree-restoration gadget built from one hypothetical cheap Element Distinctness circuit and an elementary $16$-permutation balancing graph (\S\ref{sec:refresh}), $K = 4d^2$ lane packing with layout choice (\S\ref{sec:packing}), and a deterministic $\PP$-time distributed parity diagonalization yielding $Z(\calD) = 1 + Z(\calD)$ in $\F_2$ (\S\ref{sec:diagonal}), followed by an elementary quantifier lift to $C n (\log\log n)^R$ (\S\ref{sec:quantifiers}). All finite algebraic, combinatorial, flow, packing, and scheduling claims are independently checked by the accompanying standard-library script \texttt{verification/verify\_paper2.py}.
+\end{minipage}%
+}
+\end{center}
+\medskip
+
+All logarithms are to base two. Following Li--Yang~\cite{LY22} (ECCC TR21-023, \S\S1.1, 2.1, 2.4 footnotes~3--4, and~3.3), an unrestricted $B_2$ circuit is a finite deterministic acyclic Boolean circuit with one output, unrestricted depth and fan-out, arbitrary reuse of signals, repeated input pins allowed, and all $16$ two-input Boolean truth tables. We count every retained gate once (including trivial, degenerate, or retained negated-projection gates); inputs, wires, and output selection cost zero, and constant nodes during substitutions cost zero under Li--Yang normalization. Negations can be absorbed into descendant truth tables or handled with at most one gate. For a Boolean function $f$, write $C_{B_2}(f)$ for the minimum gate count.
+
+\begin{theorem}\label{thm:main}
+There is an explicitly specified total language $\Ljoint \in \PP$ and there are numbers $\sigma_0 > 0$ and $N_0$ such that
+\[
+     C_{B_2}(L_{\mathrm{joint}, n}) > n(\log n)^{\sigma_0}
+                   \qquad (n \ge N_0).
+\]
+In particular the same language satisfies, for every two integers $C, R \ge 1$,
+\[
+     C_{B_2}(L_{\mathrm{joint}, n}) \ge C n (\log\log n)^R
+                   \qquad (n \ge N(C, R)).
+\]
+\end{theorem}
+
+The language is fixed before any choices in the proof. The proof of the first assertion gives existence of the exponent. The threshold in the second assertion can depend on both prescribed integers.
+
+\subsection{A precise universal function}\label{sec:universal}
+
+Define $U$ on words $x$ of length $n$. Its header is $1^j 0$ followed by exactly $j$ program bits, with an arbitrary suffix after that code. A missing or malformed header or program returns zero. A program describes a deterministic multitape machine with a read-only input tape carrying \textbf{all of $x$} between end markers, and two-way infinite work tapes initially blank. Input starts at the left marker and attempts to move past an end marker leave the head there. Work heads start at cell zero. Run for at most $n^{200}$ transitions of the described machine. Output one just for an explicit accept by that time. In particular $U$ rejects the empty string.
+
+For definiteness encode positive numbers of work tapes and nonhalting states, in that order, by unary runs of ones terminated by a zero. States start at $1$, the starting state. The next two numbers after the nonhalting states denote accept and reject. List one transition per nonhalting state and tuple of scanned symbols, in lexicographic order. Use the orders left marker, $0$, $1$, right marker on the input and blank, $0$, $1$ on each work tape. A transition gives a positive next-state number in unary with terminating zero, one symbol per work tape, then a direction per tape, input first. Use $00, 01, 10$ for the three work symbols in order and likewise for left, stay, right. Require valid ranges and no leftover program bits. A parser can stop once a required table would exceed the code length. A universal machine may scan the whole code and the simulated tape lists for every step. The number of work tapes is at most $n$, and a tape visits at most $1 + n^{200}$ cells. This direct implementation takes polynomial time. Only the simulated transitions are subject to the stated clock.
+
+For $w \ge 1$, let $D_w$ test that the $2^w$ successive words of length $2w$ on its input are pairwise distinct. Its length is $n_w = 2w 2^w$. On a nonempty string $bx$, define $\Ljoint$ as follows.
+\begin{itemize}[leftmargin=2em,itemsep=2pt]
+\item At $b = 0$ return $U(x)$.
+\item At $b = 1$ take the largest $w$ with $n_w \le |x|$, and return $D_w$ on that prefix of $x$. Return zero when there is no such $w$.
+\end{itemize}
+Reject the empty string. Comparing all pairs suffices for the second branch, so this defines a single total language in polynomial time.
+
+\subsection{The order of choices}\label{sec:choices}
+
+If the first assertion fails, we can choose strictly increasing $n_j$ going to infinity and circuits of size at most
+\begin{equation}\label{eq:1}
+                       n_j (\log n_j)^{1/j}.
+\end{equation}
+Indeed for each $j$ the exponent $1/j$ then fails at arbitrarily large lengths. At the distinctness branch put $h = w - 1$ and $N = 2^h$. Then $n_{h+1} = 4N(h+1)$, consecutive admissible lengths have ratio at most four, and $h \sim \log n_j$. Pinning the branch and unused bits gives $D_{h+1}$ at cost $O(NhB)$ for a sequence $2 \le B = h^{o(1)}$. We always mean that $\log B / \log h \to 0$ \textbf{along this sequence}. Bounded overhead is allowed.
+
+We first prove a constant improvement for a local identity on six sites. Next we use one of the distinctness circuits to supply an identity for reducing degrees. A packing argument will show that \textbf{one sufficiently late member} of the sequence can be chosen to make these operations repeatable with a fixed saving. Only then do we choose a small positive exponent for a diagonal argument at later lengths, using the universal branch. This last step is essential because the fixed constants of the repeatable operation can be extremely large.
+
+\subsection{Elementary algebra and conventions}\label{sec:conventions}
+
+All arrays and their contractions below are over $\F_2$ unless a real or rational estimate is being made. A wire of dimension $d$ between two sites $X, Y$ is the array $E_{XY}(d)$ whose entry at $i, j \in [d]$ is $[i = j]$. A wire of bit width $a$ has dimension $2^a$. An empty wire contributes one. All wire ends have separate arguments. To contract a network, multiply the entries of its local arrays and equality arrays and sum over each internal argument. Equivalently one may use a single common label at both ends of each wire, summing once. External arguments are left free. These finite sums distribute over products. Thus an identity of arrays can replace the corresponding part of any larger contraction.
+
+A list of demanded wires can be obtained from supply wires if we place one array at each site, with arguments for incident supplies and incident demanded ends, and summing the supply labels gives precisely the demand array. These arrays are also the matrices of local linear maps. We allow a sum of such implementations. A path implements a wire by equality at intermediate vertices, with exactly one internal labeling for equal ends. Parallel binary wires concatenate, and both ends can undo the operation in any common order. Unused binary coordinates of an \textbf{output} can be fixed to zero at both ends. An arbitrary dimension $d$ can be carried by $\lceil \log d \rceil$ bits by giving illegal codes coefficient zero.
+
+Assign prices $l_e \ge 0$ to supply edges. For a finite sum over $s_* \ge 1$ choices use a distinct selector of length $s = \lceil \log s_* \rceil$ per choice. For a term of widths $v_e$ call $c_e = v_e + s$ its charged widths. The scalar cost of the sum is the maximum of $\sum l_e c_e$ over its terms. Charging all edges allows the common selector to be enforced on a connected graph. We will detail that implementation, including variable selector lengths, in \S\ref{sec:energy}. Independent sums can be multiplied by concatenating choices and fields. Their scalar costs are subadditive.
+
+One fact used twice is that an acyclic circuit of size $s$ on $n$ bits with one output has an exact network of $O(n + s)$ sites of at most three binary incidences each. Replace a gate by the relation asserting that its output is its Boolean function of its inputs. For a signal with several consumers put equality trees with one incoming and two outgoing arguments, with as many leaves as uses. The total consumer count including the output test is at most $2s + 1$ apart from any explicitly added identity gates. Terminate an unused signal by a unary all-ones array. Use a distinct input site for each bit and test the chosen output by the unary indicator of one. Constants are unary pins. Acyclicity gives a unique extension of each input to all signal values before testing, so the network computes the function exactly. This also covers a constant output or an output equal to an input. Subdivision by equality sites removes any self-incidences at linear cost. The total count of binary incidences, including external ones, is called volume below. Substituting fixed constants $0$ or $1$ into selected input bits (as when fixing the branch bit $b$ or unused suffix bits below) introduces zero additional gates and maps directly to unary pin sites in the resulting $O(n + s)$ trivalent network.
+
+% ============================================================================
+\section{An auxiliary-wire identity and a strict scalar saving}\label{sec:car}
+% ============================================================================
+
+\subsection{A four-site identity}\label{sec:four-site}
+
+Let $X, Y$ be endpoints and $U, V$ the other two sites. The available supplies are $XU, YU, XV, YV$, all at unit price. For every integer $m \ge 1$ and $k \ge 0$, set $Q = 2^m$ and $v = (k + 2)Q$. We prove that the pair of demands $XY$ of width $v$ and $UV$ of width $m$ has an implementation with at most $2^{k+2}$ terms and total \textbf{payload} width at most
+\begin{equation}\label{eq:2}
+               2v + m / 2^k + 8k + 12
+\end{equation}
+in every term. In particular for fixed $\epsilon > 0$ the charged scalar cost is at most $2v + \epsilon m + O_\epsilon(1)$, with a bounded number of choices. The same conclusion holds for width zero by using the unit. All the large auxiliary $XY$ wires in this statement are demanded outputs.
+
+Use the vector space on subsets of $[Q]$. The map $L_i$ inserts $i$ if absent and gives zero otherwise. The map $D_j$ deletes $j$ if present and gives zero otherwise. On each basis state,
+\begin{equation}\label{eq:3}
+                         D_j L_i + L_i D_j = [i = j] I .
+\end{equation}
+For distinct indices the two orders coincide and cancel. For equal indices exactly one acts as identity. On the level of cardinality $b$ use $R = \binom{Q}{b}$ and $R_\pm = \binom{Q}{b \pm 1}$. For any real $|c| \le m$ one can arrange
+\[
+                 1 \le b < Q, \qquad R_\pm / R \le 2^{\pm c}.
+\]
+In fact put $y = 2^c$ and choose $b = \min(Q - 1, \lfloor (Q + 1)/(1 + y) \rfloor)$. The interval from $(Q - y)/(1 + y)$ to $(Q + 1)/(1 + y)$ has length one, its top is at least $1$ and its bottom at most $Q - 1$, since $1/Q \le y \le Q$. The claim follows from $(Q - b)/(b + 1)$ and $b/(Q - b + 1)$.
+
+At one use of~\eqref{eq:3} we adjoin an auxiliary $Q$-bit $XY$ output. At each end use $a = \lfloor \log R \rfloor \le Q$ bits to index the first $2^a$ states of that level in the same order. Transmit the other $Q - a$ bits unchanged by equality. Thus an intermediate state of level $b \pm 1$, including the spare bits, needs at most
+\[
+                 Q - a + \lceil \log R_\pm \rceil \le Q \pm c + 2 .
+\]
+We allow $+4$ here. A segment carrying an end state unchanged needs just its original $Q$ bits. The same restriction of~\eqref{eq:3} at both ends preserves the identity and produces the same $Q$-bit output format on either branch.
+
+Begin with the array for the small wire with both marks (its two indices) provisionally assignable to $X$ or $Y$. For each resulting term after $s$ splits bound the base-two log of its matrix rank across $X \mid Y$ by $s(Q + 4) + z_{ab}$ for the four assignments $a, b \in \{0, 1\}$ of its marks, with $X = 0$, $Y = 1$. A zero term can be dropped. Initially the bound table is
+\[
+                z = \begin{pmatrix} 0 & m \\ m & 0 \end{pmatrix}.
+\]
+A two-party matrix of rank $r_*$ can be sent over a single wire of dimension $r_*$, by taking a column basis and the matrix of column coefficients. Conversely a wire of dimension $r_*$ between the two sides gives matrix rank at most $r_*$, by summing $r_*$ outer products.
+
+For a split at the first mark $j$, sum the old array against $(D_j L_i)_{\beta\alpha}$ or $(L_i D_j)_{\beta\alpha}$ over $j$, with auxiliary end states $\alpha, \beta$ and new mark $i$. The sum of the two children reproduces the old marked array renamed, times the new auxiliary equality. Write $z_0, z_1$ for the rows. For either child, keeping both operations at the new mark site permits the old placement there with $Q$ extra bits. For the first child and new mark at $X$, one can instead put the old mark and deletion at $Y$, paying $Q + c + 4$ on the intermediate state. For the second child and new mark at $Y$, one can put the old mark and deletion at $X$, paying $Q - c + 4$. Hence valid new row pairs, with minima entrywise, are
+\begin{equation}\label{eq:4}
+  (\min(z_0, z_1 + c), z_1), \qquad (z_0, \min(z_1, z_0 - c)).
+\end{equation}
+The minima select implementations of the same term. There is no sum over them.
+
+Take $c$ midway between the two entries of $z_0 - z_1$. Equation~\eqref{eq:4} clips those differences from above or below at $c$, halving their range. Their magnitudes stay at most $m$. Within each row the difference also stays at most $m$ in magnitude, because the minimum of two pairs with that bound has the same bound. Diagonal entries never increase. Thus after $k$ splits the mixed difference has magnitude at most $2m / 2^k$, and $2\bar{z} \le m / 2^k$ for the mean of all four entries.
+
+Finally apply~\eqref{eq:3} to put the first mark at $U$. For insertion at $U$ and deletion at $Y$ send $Q$ and $Q + c + 4$ bits along $X, U, Y$. For deletion at $X$ and insertion at $U$ send $Q - c + 4$ and $Q$ bits. Take $c$ equal to row mean $0$ minus row mean $1$. With the resulting old mark at position $a$, do the same for the second mark at $V$ using $c' = z_{a0} - z_{a1}$. Both shifts lie in $[-m, m]$. For old positions $a, b$ carry the old matrix by rank factorization through $U$ at cost at most $2k(Q + 4) + 2z_{ab} + 2$, including rounding. Now
+\[
+                   (2a - 1)c + (2b - 1)c' + 2z_{ab} = 2\bar{z}.
+\]
+Adding the costs proves~\eqref{eq:2}. At every split both branches have exactly the same auxiliary output width. Inductively the continuation of any term supplies the same remaining auxiliary wires upon summation. This is why no cancellation of auxiliary resources, or extra hypothesis about their availability, enters the argument.
+
+\subsection{A comparison on six sites}\label{sec:six-site}
+
+Use the sites $A, B, C, D, M, N$. Here the letters $D, N$ are site names. The two demands are $AB, CD$, with relative masses $r = 1/3, 1$. There are eight supplies in four pairs
+\[
+                  (AC, BC), \quad (AM, BN), \quad (CM, CN), \quad (DM, DN).
+\]
+Give both members of pair $i$ mass $q_i$, with $\sum_i q_i = 1 + r$. We will choose these masses. We use edge names for prices whenever they appear in scalar calculations.
+
+For $x = (x_1, x_2) \ge 0$ with $x_1^2 / r + x_2^2 = 1$ and prices $l \ge 0$, let $G(x, l)$ be the infimum of the charged scalar cost divided by $m$ over positive integer $m$ and finite implementations whose two integral demands strictly exceed $m x_i$. The strict inequality ensures joint upper semicontinuity. Indeed whenever the infimum is below a number, one finite implementation witnesses it, and its finite maximum of linear costs is continuous while the two strict inequalities persist in a neighborhood. The function is nonnegative and homogeneous in $l$.
+
+Write
+\[
+       a = AC + BC, \qquad d = \min(CM + DM, CN + DN).
+\]
+Rounding to $\lfloor m x_i \rfloor + 1$ and sending by those paths shows $G \le a x_1 + d x_2$. If equality holds, there can be no finite implementation on demand widths $(u, v)$ with charged cost strictly less than $a u + d v$ when each positive demand is in a coordinate with $x_i > 0$. Otherwise, take $\lfloor \lambda m \rfloor$ independent copies with fixed $\lambda > 0$ small enough that $\lambda (u, v) \le x$ coordinatewise, and fill to the rounded widths by paths. The saving is linear in $m$. If an unused output must be pinned off first, its width earns no allowance.
+
+At $q^0 = (r, 0, 1/2, 1/2)$ we have
+\begin{equation}\label{eq:5}
+  G^2 \le (a x_1 + d x_2)^2 \le r a^2 + d^2 \le 2 \sum_e q_e^0 l_e^2 .
+\end{equation}
+For the last inequality, bound the minimum path price squared by the average of the two squared path prices and use $(u + v)^2 \le 2(u^2 + v^2)$. Equality throughout requires
+\begin{equation}\label{eq:6}
+              AC = BC = a/2, \qquad CM = DM = CN = DN = d/2.
+\end{equation}
+If $(a, d) \ne (0, 0)$, equality in the middle also forces $x$ proportional to $(r a, d)$.
+
+We establish two further necessary conditions at equality.
+
+\paragraph{First, $AM + BN \ge a$.}
+This holds for $a = 0$. For $d = 0 < a$ use the alternative path $A, M, C, N, B$ and the preceding saving test. When $a, d > 0$, apply~\eqref{eq:2} with endpoints $C, D$ and intermediate sites $M, N$. At the prices~\eqref{eq:6}, for every $\epsilon > 0$ and width $u$ it supplies $u$ bits of $MN$ together with some width $v$ of $CD$ at charged cost
+\begin{equation}\label{eq:7}
+                          dv + \epsilon u + O_{l, \epsilon}(1).
+\end{equation}
+Choose $k$ large enough relative to $d, \epsilon$. The $k + 2$ selector bits on \textbf{all eight} supply edges cost a fixed amount. Extend $MN$ by $AM, BN$ to get $AB$. If their sum were below $a$, choosing $\epsilon$ smaller than that gap and $u$ sufficiently large would contradict equality.
+
+\paragraph{Second, if $d > 0$, equality with $AM = BN = a/2$ is impossible.}
+For $a = 0$, send $CD$ by $C, A, M, D$ at price $d/2$. For $a > 0$ we explain the two nested uses of~\eqref{eq:2}, including all overheads.
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+\item Allow a temporary supply $BM$ at price $a/2$. Apply~\eqref{eq:2} to $A, B, C, M$ in that order, at four equal prices $a/2$. Choose the depth, then a sufficiently large width $m_0$, so the implementation gives $m_0$ bits of $CM$ and some $v_0$ of $AB$ at provisional payload cost at most $a v_0 + d m_0 / 16$. Its selector on the actual eight edges costs at most $d m_0 / 16$ by increasing $m_0$. Fix these choices and let $U_0$ be the largest provisional $BM$ width in one term.
+\item Implement a provisional $BM$ wire of width $u$ by $BN$ followed by $NM$, using~\eqref{eq:7}. Its cost, including the inner selector, is at most $(a/2 + \epsilon) u + d v(u) + C_{l, \epsilon}$, with $v(u)$ extra $CD$ bits. For any finite set of $u$'s we can use the same $CD$ width $v_1 = \max v(u)$ throughout, filling any missing $CD$ bits directly. The selector length bound is independent of $u$, with canonical unused codes.
+\item Take $\epsilon U_0 \le d m_0 / 16$ with $\epsilon > 0$. In $L$ independent instances of step~1, concatenate all provisional $BM$ fields, conditional on the list of outer terms, and apply step~2 \textbf{once} to this bundle. Its width is at most $L U_0$. For this $L$, use the common $v_1$ just described. The excess over the provisional charge and $d v_1$ is at most $L d m_0 / 16 + C_{l, \epsilon}$. Choose $L$ large enough for the constant to be at most $L d m_0 / 16$. This bound is unaffected by the choice of $v_1$. The list of outer selectors costs at most $L$ times its single-copy charge.
+\item Extend the $L m_0$ bits of $CM$ to $CD$ using $MD$. The result costs at most
+\[
+           a L v_0 + d v_1 + \tfrac{3}{4} d L m_0 < a L v_0 + d (v_1 + L m_0).
+\]
+\end{enumerate}
+The four sixteenths pay respectively for the first payload error, its selectors, the proportional error on the bundle and its additive overhead. The remaining half pays for $MD$. Both coordinates are positive in the direction $x$, and every auxiliary output credited in this inequality remains in the final demand. This contradicts the saving test.
+
+\subsection{Positive rational masses}\label{sec:masses}
+
+Normalize the prices by $\sum l_e^2 = 1$. The product of this nonnegative sphere with the normalized demand curve is compact. The vanishing set of the nonnegative gap $2 \sum q_e^0 l_e^2 - G^2$ is closed there by upper semicontinuity of $G$. On this equality set put
+\[
+                     T = AM^2 + BN^2 - a^2 / 2.
+\]
+We have $T \ge 0$ by the first condition and $T > 0$ for $d > 0$ by the second. At $a = d = 0$,~\eqref{eq:6} gives $T = 1$. Therefore on the compact part $d \ge a$, if nonempty, $T$ has positive minimum. Since prices are bounded, a sufficiently small rational $0 < \lambda < 1$ gives
+\[
+                     T + \lambda(a^2 - d^2)/2 > 0
+\]
+on the whole equality set, including $a > d$. If the equality set is empty any such $\lambda$ works.
+
+Let $q = q^0 + \theta(\lambda - 1, 1, -\lambda, 0)$. At an equality point the coefficient of $\theta$ in $\sum q_e l_e^2$ equals the last display, by~\eqref{eq:6}. This coefficient is continuous in the prices and stays positive on an open neighborhood of the equality set. On the compact complement the original gap has a positive minimum if the complement is nonempty. The coefficient is bounded there. Consequently a sufficiently small positive rational $\theta$ gives positive masses of unchanged total and strict inequality $G^2 < 2 \sum q_e l_e^2$ everywhere on the normalized domain. The ratio is upper semicontinuous with positive denominator and attains its maximum. By homogeneity there is $H_* < 2$ with
+\begin{equation}\label{eq:8}
+                     G(x, l) \le \sqrt{H_*} \left( \sum q_e l_e^2 \right)^{1/2}
+                           \qquad (l \ge 0).
+\end{equation}
+These compactness steps use just the finite-dimensional subsequence property for closed bounded sets. One can obtain it by repeated bisection of a bounding box, retaining a subbox containing infinitely many sequence terms at each step. In particular the positive-minimum assertions follow by taking a convergent subsequence of a minimizing sequence.
+
+% ============================================================================
+\section{From scalar costs to terms of controlled energy}\label{sec:energy}
+% ============================================================================
+
+Define $\|v\|^2 = \sum v_e^2 / q_e$ and $\|l\|_*^2 = \sum q_e l_e^2$. Fix $\sqrt{H_*} < R_1 < R_2 < \sqrt{2}$. For each pair of a normalized demand direction $x$ and nonnegative dual unit vector $l$,~\eqref{eq:8} supplies one finite implementation strictly dominating $m x$ at cost below $m R_1$. It still works on a neighborhood. Compactness gives a finite list covering all pairs. For completeness, if an open cover of a closed bounded set had no finite subcover, successive bisections could retain a closed subbox with that property at every step. The common limit point in the set would have a neighborhood from the cover containing a late subbox, a contradiction.
+
+Take a common multiple $M_0$ of the finitely many integer scales, repeating each choice to that scale. For each attainable integer pair $b_i = \lfloor M_0 x_i \rfloor + 1$ keep every choice supplying at least those widths and pin off the excess. This list works for \textbf{all} nonnegative dual unit vectors. Indeed any choice witnessing the strict inequalities for $x, l$ supplies at least that same integer pair. Only finitely many lists are needed. Bound the norm of every charged branch vector by $M_0 B_0$ for a fixed $B_0$.
+
+For a list concatenate $t_0$ choices adaptively. Given the accumulated charged vector $v \ne 0$, use $l_e = v_e / (q_e \|v\|)$, and otherwise use any fixed nonnegative dual unit vector. Select an implementation of cost below $M_0 R_1$ in a fixed order. At any of its children, with charged increment $c$,
+\[
+          \|v + c\|^2 \le \|v\|^2 + 2 M_0 R_1 \|v\| + M_0^2 B_0^2 .
+\]
+Induction gives $\|v\| / M_0 \le i R_1 + B_0 \sqrt{i}$ after $i$ choices. On substituting the bound into the right side, the next squared upper bound exceeds it after division by $M_0^2$ by $R_1^2 + 2(i+1) R_1 B_0 (\sqrt{i+1} - \sqrt{i})$. Take $t_0$ sufficiently large that every leaf has $\|v\| \le t_0 M_0 R_2$.
+
+This finite tree implements the same $t_0 b$ demand by summation. Conditional on each child the continuation still supplies the same remaining demand. Induction from the bottom and distributivity prove exactness. The selector of a leaf is the concatenation of the individual selector strings along its path. It is a prefix code, since after any decoded prefix the next length is known and the depth is fixed. Unary choices take zero bits. The length charged to a leaf on every edge is its actual length, which can vary with the leaf. We can fix the finite choices of implementations in these trees outright.
+
+Given actual integral demand $a = (a_1, a_2)$, put $m = \sqrt{a_1^2 / r + a_2^2}$. At zero use the unit with a unique empty index. Otherwise use direction $x = a / m$. Repeat the corresponding tree $u = \lceil m / (t_0 M_0) \rceil$ times, and pin all surplus demands at both ends. The norm of the sum of charged vectors is at most $R_2 (m + t_0 M_0)$ by the triangle inequality. Choose rational $R_2^2 < H' < 2$. With $s$ the total actual selector length and $v_e$ the eight total payload widths, this gives
+\begin{equation}\label{eq:9}
+        \sum_e (s + v_e)^2 / q_e \le H' (a_1^2 / r + a_2^2) + \Cmot .
+\end{equation}
+For example take a rational upper bound on $H' R_2^2 (t_0 M_0)^2 / (H' - R_2^2)$ for the additive constant, by completing a square.
+
+Only \textbf{nine integers} $(s, (v_e)_e)$ are needed as an outer summation index. Admit every nonnegative tuple satisfying~\eqref{eq:9}, with the separate zero convention. Each entry is $O(m + 1)$. Give each edge $s + v_e$ bits. Use the first $s$ for the concatenated leaf codes. Each site checks equality of incident selectors, decodes exactly $u$ leaves with no leftover bits and checks all nine totals from the code, including nonincident totals. The supply graph is connected, so there is a common selector. Each site knows its payload subdivisions and multiplies the corresponding fixed local map entries, checking the required pins. Each leaf sequence has exactly one encoding, and every impossible tuple gives the zero array. The common selector is enforced before any regrouping of sites. Even after some edges become internal its copies are still summed as specified. This proves the identity with the stated outer index.
+
+The length and admission computations are deterministic integer calculations of polynomial cost in $\log(m + 2)$. For the floors and ceilings involving $m$, compare nonnegative quantities after squaring, using binary search. The tree list is fixed. A given entry of a local map can be evaluated by scanning the selected blocks, with at most a quadratic number of bit accesses times a fixed polynomial in $\log(m + 2)$ even by rescanning. All finite intermediate contractions within a fixed choice can be stored as tables. No multiplication of the outer index count into the width estimate is needed.
+
+% ============================================================================
+\section{A fixed supply for all ordered pairs from one distinctness circuit}\label{sec:refresh}
+% ============================================================================
+
+Take a candidate circuit for $D_{h+1}$ of size $O(B N h)$ as in~\eqref{eq:1}, where $N = 2^h$ and $B \ge 2$. We track constants independent of this width until the graph has been chosen. The goal is a graph on $D = N 2^{\lfloor \log h \rfloor}$ sites of degree $O(B)$ which supplies two arbitrary matrices of intersite equalities. The letter $D$ in this section denotes an order.
+
+\subsection{Exact permutation tensors}\label{sec:perm-tensors}
+
+On $N$ inputs $(j_i, x_i)$ and $N$ output words $y_j$, each tag and each payload of length $h$, the tagged test should be one precisely when the tags are a permutation $\pi$ and $x_i = y_{j_i}$ for all $i$. Here is an exact network for it.
+\begin{itemize}[leftmargin=2em,itemsep=2pt]
+\item Test distinctness on the $N$ words $(0, j_i, 0^{h+1})$ together with the $N$ fillers $(1, j, 0^{h+1})$. This checks exactly that the tags are a permutation.
+\item In a second test use $(j_i, 0, x_i, 0)$ in the first half. For each $j$ independently sum over a reserve word $(j, 1, 0^h, 0)$ or a comparison word $(j, 0, y_j, 0)$ in its slot in the second half. Both weights are one in $\F_2$. Conditional on a permutation, collisions can occur only at the same address with the comparison word. The sum factors as
+\[
+                 \prod_j \big(1 + [x_{\pi^{-1}(j)} \ne y_j]\big)
+                         = \prod_j [x_{\pi^{-1}(j)} = y_j].
+\]
+\end{itemize}
+For other tags the first test gives zero. Each word in both tests has $2h + 2$ bits. Binary selection with one summed control per address, equality trees, constants and two copies of the circuit network give volume $O(B N h)$.
+
+Let $b = 2^{\lfloor \log h \rfloor}$, pin the other payload bits at both ends, and identify the $D = N b$ retained positions with pairs $(i, j)$ of an $h$-bit address and a $\log b$-bit index. A fixed permutation of these binary coordinates can be implemented by relabeling wire ends. Use one tagged network with tags XOR-translating the address by an arbitrary $h$-bit mask. Use another with the low $\log b$ address bits exchanged with the index before and after, translating just those low bits. Composing realizes every XOR translation on the $D$ positions by \textbf{pins alone on one topology}. Between translations the intermediate payloads are uniquely determined. For each ordered pair of positions exactly one mask sends the first to the second.
+
+Give each exposed end its own equality site. Co-locate the two ends indexed by a position at its corresponding site, and distribute the remaining $O(B D)$ trivalent sites as evenly as possible among the $D$ sites. This uses $b > h/2$. Sum wires internal to each site locally. The remaining edges form a loop-free multigraph of maximum degree $O(B)$ and at most $A D$ edges for some $A = O(B)$. Parallel edges are allowed. Running all $D$ translations together supplies one bit for every ordered pair at cost $D$ bits on each graph edge. More generally, uniform ordered-pair width $u$ uses $D u$ bits per edge for integral $u$. These are identities under local linear maps. No physical edge-disjoint routing of the translations is asserted.
+
+\subsection{A bounded-degree balancing graph}\label{sec:balancing}
+
+We need a loop-free multigraph $H$ on $D$ vertices with maximum degree $\Delta \le 32$ and at least $c |S|$ boundary edges whenever $0 < |S| \le D/2$, with $c = 16/20$. Take $16$ independent uniform permutations, insert every arc from a vertex to its image, forget orientations retaining multiplicities, and discard loops.
+
+For a fixed set of size $s$ and a fixed permutation, $u$ specified images from that set all stay inside with probability $(s)_u / (D)_u \le (s/D)^u$, using falling factorials. If fewer than $16s/20$ arcs leave over the $16$ permutations, choose the exceptional slots and apply the last bound independently to the others. For $p = 1/20$ and $m = 16s$, the number of subsets of at most $p m$ slots is at most $2^{m H_2(p)}$, where $H_2(p) = -p \log p - (1 - p)\log(1 - p)$. Indeed each has probability at least $2^{-m H_2(p)}$ in the binomial experiment with parameter $p$. Also $\binom{D}{s} \le (e D / s)^s$, by retaining its term in $(1 + s/D)^D \le e^s$. Thus the probability of any bad set of this size is at most
+\[
+          \left[e (D/s)\, 2^{16 H_2(1/20)} (s/D)^{304/20}\right]^s
+                           \le 2^{-8s}.
+\]
+The bracket is largest at $D/s = 2$. Using $e < 3$, the strict numerical test after taking twentieth powers is $6^{20} 20^{320} 2^{160} < 19^{304} 2^{304}$. The estimate $e < 3$ follows from its factorial series by bounding $1/i! \le 2^{1-i}$ for $i \ge 2$, strictly from $i = 3$ on. Summing over $s$ gives probability less than one. Outgoing crossing arcs remain boundary edges. This proves existence.
+
+For nonnegative $g$ supported on at most half the vertices, summing the boundaries of superlevel sets of $g^2$ with weights equal to consecutive level differences gives
+\[
+ c \sum_i g_i^2
+   \le \sum_{ij \in H} |g_i^2 - g_j^2|
+   \le \left(\sum_{ij \in H} (g_i - g_j)^2\right)^{1/2}
+      \left(2 \Delta \sum_i g_i^2\right)^{1/2}.
+\]
+Each edge is counted once with its multiplicity. Subtract a median from a vector $z$ and apply this to the positive and negative parts separately. Their squared edge differences add to at most those of $z$, since across opposite signs $(a + b)^2 \ge a^2 + b^2$ for $a, b \ge 0$. The mean minimizes summed squared deviations. It follows that
+\begin{equation}\label{eq:10}
+            \sum_i (z_i - \bar{z})^2 \le K \sum_{ij \in H} (z_i - z_j)^2,
+                       \qquad K = 100 = 2 \cdot 32 / c^2 .
+\end{equation}
+
+Given rational nonnegative loads $a_i$, redistribute them to their mean $\bar{a}$. Define $(L z)_i = \sum_{j : ij \in H} (z_i - z_j)$ with multiplicities. On the mean-zero subspace $L$ is invertible by~\eqref{eq:10} and $z^\top L z = \sum_{ij \in H} (z_i - z_j)^2$. Solve $L z = a - \bar{a}\one$ with $\bar{z} = 0$. The solution is rational by elimination. Direct each nonzero gradient downhill, with edge load $f_{ij} = |z_i - z_j|$. These loads have divergence $a_i - \bar{a}$ and
+\begin{equation}\label{eq:11}
+          \sum f_{ij}^2 = z^\top L z = z^\top a
+                     \le \sqrt{K z^\top L z}\,\|a\|_2,
+          \qquad \sum f_{ij}^2 \le K \|a\|_2^2.
+\end{equation}
+Add a source sending $a_i$ into vertex $i$ and a sink receiving $\bar{a}$ there. Repeatedly follow a positive path from source to sink and subtract its smallest edge weight. Internal flow conserves loads, there are no directed cycles and a positive edge disappears each time. This gives rational path amounts, including possible length-zero moves, leaving no residual flow.
+
+\subsection{Two-stage transport and integral templates}\label{sec:transport}
+
+Let $w_{ij} \ge 0$ be a rational matrix, $S = \sum w_{ij}$, $E = \sum w_{ij}^2$. Balance the row totals $r_i$ and column totals $c_j$ by~\eqref{eq:11} on disjoint copies of $H$. Their squared norms are each at most $D E$ by Cauchy--Schwarz. For each $w_{ij} > 0$, divide it among pairs of source and target paths out of $i$ and $j$, multiplying it by the two path fractions independently. The denominators are $r_i, c_j > 0$. Ignore zero rows and columns. This realizes both path marginals exactly and leaves a matrix between the path endpoints with every row and column sum $S / D$. Split each such pair into $D$ equal portions via every possible intermediate site. Both successive matrices are now uniform, of width $S / D^2$ per ordered pair. Use two separate copies of the graph of \S\ref{sec:perm-tensors}. Follow the target paths in reverse. At each intermediate site tie the specified matching portions by equality.
+
+At this stage a rational width is an accounting device for an integral construction after clearing denominators. Each uniform graph uses $S / D$ per edge and at most $A D$ edges. Since $S^2 \le D^2 E$, the four graphs together have sum of squared widths at most
+\begin{equation}\label{eq:12}
+                             K_0 D E, \qquad K_0 = 2(K + A).
+\end{equation}
+All graph degrees are $O(B)$. The only extra operations are the local equalities ordering the portions.
+
+To get actual identities for arbitrary integral widths $w$, at $\|w\|_2 = u > 0$ round $w / u$ upwards coordinatewise to multiples of $1/D$. The resulting grid matrix $\hat{w}$ has norm at most $2$ because the error has $D^2$ coordinates each at most $1/D$. For each of the finitely many such matrices fix a construction above. A single integer $M_1$ clears all their denominators, including the uniform demands and all subdivisions. Use $\lceil u / M_1 \rceil$ instances of the integral template for $M_1 \hat{w}$ and pin both ends of every unwanted bit. At $u = 0$ use the unit. By~\eqref{eq:12} the sum of squared supply widths is bounded by
+\begin{equation}\label{eq:13}
+             4 K_0 D (u + M_1)^2 \le K'_B D (u^2 + M_1^2),
+                          \qquad K'_B = 8 K_0 = O(B).
+\end{equation}
+Use two disjoint copies for two such matrices, adding their estimates. This is a single term. Each direction and repetition count is calculated by integer comparisons after squaring. For fixed $D$ the number of integer operations is polynomial in the bit length of the largest demand plus two. The local maps are products of fixed entries with the indicated local order and pins. If desired, all sums within a fixed site of one template can be precomputed. The costs of scanning repeated templates are polynomial in the width, and the maximum field length is at most a constant times one plus the largest old width.
+
+Choose a power of two $d_0 \ge 4$ so $d_0 - 1$ is at least twice the maximum required degree of the union of the two constructions. The least such choice is $O(B)$, independently of $D$. Give each undirected edge opposite arcs, using its width on one and zero on the other. To fill the internal degree to $d_0 - 1$ in each direction, list the deficits as consecutive stubs per site. Their sum is even, since $D$ is even. For $D \ge 4$ each deficit is at most half their sum, since each is at least $(d_0 - 1)/2$ and at most $d_0 - 1$. Pair stubs half a list apart. No loop arises. Add a zero-width opposite pair for each such match. This leaves one incoming and one outgoing slot for external wires.
+
+% ============================================================================
+\section{Packing, degree restoration and iteration}\label{sec:packing}
+% ============================================================================
+
+Here we combine the six-site identity and the two-matrix supply construction. The latter will use one fixed choice of a cheap distinctness circuit. For clarity, $B$ in $K'_B$ denotes its volume overhead. Later we can choose the width of the wires in the network being compressed independently of this overhead.
+
+\subsection{Indexed networks and energy}\label{sec:indexed}
+
+Use a directed multigraph on an indexed set of \textbf{base vertices}, with distinct endpoints on every arc and $d$ incoming and $d$ outgoing slots at each vertex. Number the slots separately in each direction. The degree $d \ge 4$ is a power of two. The \textbf{positions} over a base vertex $x$ are $(x, g)$ with $g$ in a common binary vector space of lanes. A base arc $e : x \to y$ has a displacement $\tau_e$ and represents the actual arcs
+\[
+               (x, g) \longrightarrow (y, g + \tau_e).
+\]
+Each actual arc carries an equality of arbitrary nonnegative integer bit width. A zero-width arc contributes one. Directions serve only to index the fields. Widths and local factors can vary arbitrarily across lanes.
+
+For the initial graph, any loop-free base of undirected maximum degree three with such shifts can be brought to this form at degree $d_0 \ge 4$. Replace each edge by two opposite arcs, carrying the old wire in one direction and width zero in the other. Add isolated scalar-one vertices if necessary so that the number $m$ of base vertices is even and at least eight. The deficits $d_0 - \deg(x)$ have even sum at least $m(d_0 - 3) \ge 2 d_0$. In a list of all deficit stubs grouped by vertex, pair each stub in the first half with the one half a list later. No pair is at the same vertex because a group has length at most half the list. Insert an opposite pair of zero-width arcs with zero shifts for each such pair.
+
+With $P$ positions put $p = 1/(P d)$. For widths $b_f$ on the actual arcs $f$, set
+\[
+        \calL = \sum_f b_f^2 / p, \qquad
+        \sum_f b_f \le \sqrt{\calL}.
+\]
+The inequality follows by Cauchy--Schwarz since the masses sum to one. Two elementary rules will be useful. Concatenating fields of widths $b_i$ and masses $p_i > 0$ gives
+\[
+        \frac{(\sum_i b_i)^2}{\sum_i p_i} \le \sum_i b_i^2 / p_i .
+\]
+Splitting $b$ bits evenly into $k$ integer pieces gives sum of squared widths $b^2 / k + u(k - u)/k \le b^2 / k + k/4$, where $u$ is the remainder modulo $k$. Give the first $u$ pieces the extra bit in a fixed order.
+
+In every substep let $a_v$ denote the separate old half-wire arguments at position $v$, and $W((a_v)_v)$ their product of wire equalities. We will obtain identities of the form
+\[
+   W((a_v)_v) = \sum_\iota \sum_z \prod_w
+   K_{w, \iota}\big((a_v)_{\pi_\iota(v) = w}, z|_w\big).
+\]
+Here $\iota$ lists admitted outer indices, $w$ runs over new positions, and $z$ chooses one string for each new arc, read at both ends. Each kernel can sum further local indices. Multiplying by the old vertex factors and summing the old arguments places the \textbf{entire} factor at $v$ inside the new position $\pi_\iota(v)$. In particular its data move just once. The two halves of a replaced wire are independent argument variables in this expression. Its old equality is already represented by the right-hand side.
+
+\subsection{Bundles and two placements}\label{sec:bundles}
+
+Split off lane coordinates so that positions have the form $(x, U, h, j, g)$. In this paragraph $h$ labels a slot in a binary space of size $d$, $U \in \F_2^k$, $j$ is a tag in a binary space of order $J$, and $g$ denotes the remaining lane. Take
+\begin{gather*}
+ k = \lceil \log_2(2d + 2) \rceil, \qquad K = d 2^k = 4d^2, \qquad Q = 3K/4, \\
+ J = \text{least power of two greater than } 2d\big((d+1) + (d+1)^2\big).
+\end{gather*}
+Both slot numberings use the same ordered set of binary labels. Greedily color the base in vertex order with at most $2d + 1$ colors, since there are at most $2d$ neighbors. Give the colors distinct nonzero $k$-vectors $a_c$. Call a position thick if $a_{c(x)} \cdot U = 1$, and thin otherwise. Along an arc the two tests are distinct nonzero linear forms in the source $U$, up to an added constant in the second test. They are linearly independent over $\F_2$. Thus for any specified tag and remaining lane at one endpoint, even with the slot label fixed there, each of the four endpoint types occurs $2^{k-2}$ times. This holds with either endpoint specified because translation is bijective.
+
+Pack all $K/2$ thick positions at fixed $x, j, g$ into the new position with base $(x, j)$ and lane $g$. There are $P' = P / K$ new positions. For each outgoing base arc and each fixed source tag and remaining lane, concatenate its $K/4$ thick--thick wires into a bundle between packed hosts $A, B$, in the same order at both ends.
+
+Every other wire will be a $CD$ demand. On mixed wires let $C$ be the thin end, and on thin--thin wires let $C$ be the source. Give vertex $x$ a tag offset $\phi_x$ to be specified below. Assign a thin position $(x, U, h, j, g)$ to the bundle of outgoing base slot $h$ with source tag $j + \phi_x$ and remaining lane $g$. All occurrences of this position as $C$ use that bundle. For a fixed bundle the possible $C$'s thus have fixed base, tag, slot and remaining lane. Their outgoing arcs supply $d 2^{k-1} = K/2$ demands. Their incoming arcs from thick positions supply $d 2^{k-2} = K/4$. This gives $Q$ demands per bundle. Split the bundle payload evenly into $Q$ pieces and pair them in order with those demands as the $AB$ parts of $Q$ motifs. Both ends can slice by the same intervals even when a piece straddles an old wire boundary.
+
+In layout~$1$ send each thin position to the $A$ of its assigned bundle, and in layout~$2$ to its $B$. All thick positions stay at their packed hosts. Denote the resulting host of the other old endpoint $D$ by $D^*$. This rule also covers a thin $D$ which serves as $C$ in other motifs. Each new position gets exactly $K$ old positions in either layout. In layout~$1$ the $K/2$ thin preimages follow by inverting the tag offset. In layout~$2$ each of the $d$ incoming bundles has a unique source tag and remaining lane, and supplies $2^{k-1}$ thin positions of its assigned slot.
+
+Choose the offsets so that $A, B, D^*$ have three distinct new bases. The old base components of $A, B$ differ. Write $\tau_e^j$ for the tag component of a shift and
+\[
+       L_x = \{0\} \cup \{\tau_f^j : f \text{ leaves } x\}.
+\]
+If $C$ is at $x$ with tag $j$ and its wire goes to a neighbor $y$ along the base incidence $e$ in either direction, the tags of $A, B$ lie in $j + \phi_x + L_x$. A thick $D$ has tag $j + \tau_e^j$, and the tags possible for a thin $D^*$ lie in $j + \tau_e^j + \phi_y + L_y$. Hence it suffices to require at each incidence
+\[
+      \phi_x \notin \tau_e^j + L_x, \qquad
+      \phi_x + \phi_y \notin \tau_e^j + L_x + L_y .
+\]
+The first constraints at $x$ and the second constraints involving already assigned neighbors exclude at most $2d((d+1) + (d+1)^2)$ values. The second constraints are symmetric. Choose the first available value greedily.
+
+Each of the roles $A, B, D^*$ occurs exactly $d Q$ times per new position. For $A, B$ count the $d$ outgoing and $d$ incoming bundles. For $D^*$ the mixed incidences with thick $D$ contribute $2 d K / 4 = d K / 2$ by the two endpoint counts. Before placement, thin--thin destinations at fixed base, tag and remaining lane contribute $d K / 4$, split evenly among their $d$ slot labels. Layout~$1$ permutes their tags. In layout~$2$ each of the $d$ incoming bundles brings the occurrences of one assigned slot at its source, namely $d 2^{k-2} = K/4$ occurrences. Thus either layout adds $d K / 4$, as required.
+
+\subsection{Energy saving and regular slots}\label{sec:saving}
+
+Use $r = 1/3$ and the fixed positive rational $q_e$ of the six-site identity, with total $1 + r$ in each of the two groups
+\[
+             S_1 = \{AC, AM, CM, DN\}, \qquad S_2 = \{BC, BN, CN, DM\}.
+\]
+Give $AB, CD$ masses $r p, p$. Since $Q r = K / 4$, the equal real split of a bundle would cost at most the energy of its constituents. The integer split adds at most $Q / (4 r p)$ per bundle. There are $P' d$ bundles, and each $CD$ keeps its energy. The total demand energy is therefore at most $\calL + O_d(P^2)$. For each motif take one admitted outer index. With supply masses $p q_e$, the motif bound gives, for \textbf{every} such list of indices, total supply energy at most
+\[
+                 H' \calL + O_d(P^2).
+\]
+Indeed the additive error per motif is $O(1/p)$ and there are $P' d Q$ motifs. These estimates include all selector bits in the supply widths.
+
+In layout~$1$ put the fresh $M$ at $A$ and $N$ at $D^*$. The group $S_1$ becomes local and the surviving edges $BC, BN, CN, DM$ have respective ends $BA, BD^*, AD^*, D^*A$. In layout~$2$ put $N$ at $B$ and $M$ at $D^*$. Now $S_2$ becomes local and $AC, AM, CM, DN$ have ends $AB, AD^*, BD^*, D^*B$. Choose \textbf{one} layout for the whole step giving smaller total surviving energy, breaking ties toward layout~$1$. This keeps at most half the total. Each selected term defines an array before the hosts are identified. Either placement of its maps gives the same term after contraction. Consequently choosing the layout after the indices introduces no extra summand. Each local supply is summed once at its new host. The remaining supplies become the new wire variables after splitting. Together with the consistent placement of the old factors, this proves the kernel formula.
+
+Choose a fixed rational $0 < \delta_0 < 1$ with $\rho = H' / (2(1 - \delta_0)) < 1$. For output degree use any power of two
+\[
+             d' \ge \frac{K d}{\delta_0 \min_e q_e}.
+\]
+The new arc mass is $p' = p K d / d'$. Give each occurrence of surviving type $e$ exactly $m_e = \lfloor p q_e / p' \rfloor$ parallel arcs, oriented by a fixed order of their two host roles. Then $m_e > 0$ and $m_e p' \ge (1 - \delta_0) p q_e$. At each new position the in-count and out-count are both
+\[
+      d Q \sum_{e \text{ surviving}} m_e
+           \le d Q p (1 + r) / p' = d'.
+\]
+Fill the common deficit by parallel zero-width arcs from each tag to the next in a fixed cyclic order, keeping the old base component and the remaining lane unchanged. These and the surviving arcs have distinct base endpoints. Divide each surviving width $b$ evenly among its slots. The energy is at most
+\[
+           \frac{b^2}{m_e p'} + \frac{m_e}{4 p'}
+           \le \frac{1}{1 - \delta_0} \frac{b^2}{p q_e} + \frac{m_e}{4 p'}.
+\]
+Summing the rounding terms over at most $P' d'$ slots gives $O_{d, d'}(P^2)$. We obtain the one-step inequality
+\[
+                  \calL_{\mathrm{new}} \le \rho \calL + O_{d, d'}(P^2).
+\]
+
+For later iterations it matters that slot identities are independent of widths once the layout is specified. Name a motif by its old $CD$ arc, including its source position and outgoing slot. Identify a surviving arc by this name, its supply type and its subdivision index. Use separate names for dummy arcs. In a list at an endpoint, write the remaining lane of every name relative to that endpoint by XOR. For bundle lists use the bundle source as reference. Order by these relative keys, numbering the two directions separately at each vertex. Translating every remaining lane by a common vector preserves all the lists and placements. Hence every slot at lane zero extends to an arc with a fixed displacement on the remaining lanes. The argument also proves that all slice orders can be recovered from the topology and numerical lengths.
+
+\subsection{Restoring the initial degree}\label{sec:restoring}
+
+Suppose the current degree is $D$, the order used for the two-matrix construction. Here $D$ denotes the number of sites in that construction. Take $\log_2 D$ fresh lane coordinates as an index $j$ and move them into the base, leaving every old position at the corresponding new position. For each old base vertex $x$ and remaining lane $g$ we have a group of $D$ sites $(x, j, g)$. A base arc from $x$ to $y$ induces a bijection of the sites in one such group onto those in a single destination group by translation in $j$ and $g$.
+
+For that arc and source group concatenate the $D$ old wires in source-index order, using that order also at the destination. Send this single external wire from the site indexed by the outgoing slot at $x$ to the site indexed by the incoming slot at $y$. Each site has one outgoing and one incoming external arc. With $p = 1/(P D)$ and $p' = 1/(P d_0) = D p / d_0$, each such bundle has energy
+\[
+          \frac{(\sum_j b_j)^2}{p'} \le \frac{D}{p'} \sum_j b_j^2
+                   = d_0 \sum_j b_j^2 / p.
+\]
+Inside each group tie every old half-wire to its corresponding segment at the assigned slot site. For outgoing and incoming halves separately this makes one matrix of ordered-pair widths, indexed by old site and slot. In particular the destination ties use the inverse of the index translation when locating the segment. Summing the external wire with those ties restores all the old equalities. Diagonal ties can be handled locally. The sum of squared tie widths is at most $2 p \calL$ over all groups because each old wire contributes twice.
+
+Use the fixed construction for the two matrices inside each group. Its $d_0 - 1$ internal slots per direction, including padding, complete the degree to $d_0$. They have distinct site endpoints and zero remaining displacement. The external slots have different old base endpoints and the old remaining displacement. These choices again respect translation of the remaining lanes. This gives the kernel formula with a single outer term. The sum of squared internal widths, before division by $p'$, is at most $K'_B D \cdot 2 p \calL + O_D(P/D)$. Therefore
+\[
+      \calL_{\mathrm{new}} \le C_* \calL + O_D(P^2), \qquad
+      C_* = d_0 + 2 K'_B d_0 .
+\]
+In particular the factor $D$ cancels in the leading term. The additive constant can depend on the entire fixed construction.
+
+\subsection{Choosing one block and repeating it}\label{sec:block}
+
+Along a sequence of cheap widths $h \to \infty$ with overhead $2 \le B = h^{o(1)}$, the construction gives $D = 2^h 2^{\lfloor \log_2 h \rfloor}$, $d_0 = O(B)$ and $K'_B = O(B)$. The motif constants were chosen independently. Take the least positive $s_0$ with $C_* \rho^{s_0} \le 1/4$, so $s_0 = O(\log(2B))$. Starting at $d_0$, take the least allowed powers of two for $s_0$ successive shrinking steps provisionally. Since $K = 4 d^2$, each such choice has $d' \le C_1 d^3$ with $C_1 \ge 1$ fixed independently of the width. Thus the provisional last degree satisfies
+\[
+   \log_2 d_{s_0} \le
+   3^{s_0} \log_2 d_0 + \tfrac{1}{2}(3^{s_0} - 1) \log_2 C_1
+   \le (2B)^{O(1)} = h^{o(1)}.
+\]
+For a sufficiently late member this is less than $h \le \log_2 D$. Fix \textbf{one} such member, raise just the last output degree to $D$, and follow the $s_0$ steps by one degree restoration. This fixes all block data permanently.
+
+Write $K_i, J_i$ for the parameters of the $s_0$ shrinking steps. A block uses
+\[
+      b_0 = \log_2 D + \sum_{i=1}^{s_0} \log_2(K_i J_i)
+\]
+lane coordinates and divides the position count by $\kappa_0 = \prod_i K_i > 2$. Given $t b_0$ available coordinates, use disjoint sets in the $t$ blocks. At block boundaries $P_i = P_0 / \kappa_0^i$. Composing the fixed estimates in a block yields a constant $c$ with
+\[
+   \calL_{i+1} \le \calL_i / 4 + c P_i^2, \qquad
+   \calL_t \le 4^{-t} \left( \calL_0 +
+                 4 c P_0^2 \sum_{i=0}^{t-1} (4 / \kappa_0^2)^i \right).
+\]
+For every history of admitted indices the final shared width $F_t$ therefore satisfies
+\[
+             F_t \le 2^{-t} \big(\sqrt{\calL_0} + O(P_0)\big)
+                 = O\big(2^{-t} P_0 (W_0 + 1)\big),
+\]
+where $W_0$ is the largest starting width. The last estimate uses $\sqrt{\calL_0} \le P_0 d_0 W_0$. Repeatedly substituting the kernel identities expresses the initial contraction as a sum over histories and over final shared labels of the product of independent local contractions.
+
+\subsection{What a local description must contain}\label{sec:local-desc}
+
+The following bounds supply the information needed to evaluate those sums on a distributed machine. There is a constant $C \ge 2$ depending only on the fixed block. We may increase it throughout this paragraph. Take $t \ge 1$.
+\begin{itemize}[leftmargin=2em,itemsep=3pt]
+\item Each field, including fields hidden during the construction, has at most $C^t(W_0 + 1)$ bits. One terminal position uses at most $C^t$ occurrences of fields, maps and old factors. Hence at most $C^{2t}(W_0 + 1)$ hidden bits suffice to evaluate its contraction by enumeration once the final labels are fixed.
+\item Given the common layout bits, all endpoint and allocation information for the maps can be fixed independently of all numerical widths and all literal values in old factors. For each outer index it suffices to store a fixed number of integers of $O(t + \log_2(W_0 + 2))$ bits. The same bound applies to a local field length, offset or ordinal. The comparison of the two layouts in a shrinking step needs just the two sums of $b_e^2 / q_e$ over the proposed surviving supplies. One fixed denominator clears these sums. Including partial sums, $O(\log_2(P_0 + 2) + t + \log_2(W_0 + 2))$ bits suffice.
+\item Suppose the lanes consist of the $t b_0$ coordinates and a spare binary vector space of order $\rsp$. A static plan for one original base vertex, including every possible layout sequence, needs at most $C^t$ topological records when spare translations are represented by their masks. Each such record takes $O(\log_2(P_0 + 2) + t)$ address bits. Per original base vertex the corresponding local computations need at most $\rsp C^t$ short numerical records. The same bound applies to requests for short records from other vertices and requests by other vertices. Literal payloads are counted separately. Each base vertex carrying a symbolic pin has at most $C^t$ requesting base vertices, and each requesting base vertex needs pins from at most $C^t$ base vertices.
+\end{itemize}
+
+Here is a construction proving these assertions. In one shrinking step list for each bundle its old slots, its $CD$ demands and the two possible placements. Compute lengths and pieces first, then check the proposed outer index for each motif, form its contribution to the two scores, and use the specified layout to form the next slots. For the description of a map keep its template and role, both demand lengths, the outer index with all totals, and references to its argument fields. Where a split follows concatenation, intersect the old and new intervals to describe the slices at both ends. One can reserve entries for every pair of intervals and use length zero for empty intersections. Record the local identifications and the preimage lists of old positions. At restoration the two matrices and the external segment orders can be listed within each fixed group and its incident arcs. The direction and scale tests for the supply are deterministic functions of the lengths. The maps in both substeps are represented by their compact descriptions. Their individual repeated copies and selector bits are accessed only at evaluation.
+
+Each substep uses bounded lists because all degrees, bundles, tag sets and groups in one block are fixed. At one position the number of immediate old positions, fields and maps is bounded, and each length is at most a constant times one plus the maximum entering width, by the two supply estimates and the fixed concatenations. Iteration proves the first assertion. The tests use the given numerical procedures for the two supplies. The integer lengths and ordinals fit the stated bit counts, and the number of terms in each score is $O(P_0)$, giving the second assertion. Unused fields can be required to be zero in fixed-length encodings.
+
+For the static plan, enumerate the at most $2^{s_0 t}$ possible strings of common layout bits. For each string calculate \textbf{all unweighted graphs first}, including greedy choices, relative orders, shifts and endpoint references. These calculations can be made when choosing the plan. In particular a long chain in a greedy coloring never becomes a dependency on guessed data. Retain only the resulting finite lists needed by the local computations. Assign each position at each level to the original base component of its current base name. Assign an arc to its source and a motif to the source of its old $CD$ arc. Intermediate lists can likewise be assigned to one of their incident positions.
+
+With this static information, the computations of lengths, index admissions, individual score contributions and map descriptions above have a layered graph of dependencies of depth $O(t)$, with bounded in-degree and out-degree. Indeed each old slot belongs to one bundle or one $CD$ demand, each motif uses one such bundle and demand, and each map refers to a bounded list of fields incident to its host. Bundle sizes, numbers of incidences at hosts, and restoration group sizes are fixed. A description handed to the next level can reference the preceding list instead of copying its contents into every field. Global score sums and the common bits are handled separately. Thus the list of all earlier records needed at any one output and the list of outputs needing any one earlier record both have size at most a constant to the power $t$, by counting paths in this layered graph. This count is independent of distances in the original graph.
+
+All reference lists commute with a common translation of spare lanes. Store one representative per orbit, with the relative spare displacement along each reference. A path uses the XOR of its displacements. At each level, before tracing dependencies, the number of representatives per original base vertex is bounded by a constant times $2^{t b_0}$. Indeed each consumed coordinate is either deleted or retained once in the new base name. Even after multiplying by the number of levels, all layout strings, and both bounds on dependency lists, a bound $C^t$ holds with a larger fixed $C$. Order all possible requests and their replies by fixed representative identifiers, then by spare lane. This supplies the claimed address and request bounds in both directions. Long absolute addresses can be stored once per representative. The $\rsp$ copies need just short local data. The same forward and backward counts apply to symbolic pins, whose values did not enter the plan.
+
+For a proposed layout string, assign one fixed slot to each required outer index, with a unique owner. If a plan reserves slots for alternative strings, set all inactive slots to zero. Each owner can obtain the earlier proposed indices in its lists and recompute its numerical checks. Check the two global score sums for each step with the specified tie rule. Induction on the steps gives exactly one layout string for each admitted history and one encoding of its indices. No consistency test here enumerates hidden assignments. At evaluation a terminal description lists only its own old factors, local maps, slices and summation fields, with local ordinals in place of global names. The old factors occur once because the placements moved them whole. Summing the private fields with the shared ones held fixed gives exactly the required local entry.
+
+% ============================================================================
+\section{A distributed diagonal using only deterministic local computations}\label{sec:diagonal}
+% ============================================================================
+
+\subsection{Parameters at a later length}\label{sec:params}
+
+The entire block of \S\ref{sec:packing} is now fixed. Increase the constant in its local description estimates if necessary, and choose an integer $D_0 \ge 1$ with $2^{D_0}$ at least this enlarged constant, $2^{s_0}$, and $2^{b_0}$. This $D_0$ is an exponent bounding constants and is unrelated to the name of the distinctness function. Take
+\begin{equation}\label{eq:14}
+            z = \frac{1}{128 D_0}, \qquad H = \lceil \log n \rceil, \qquad
+            t = \lfloor z \log H \rfloor, \qquad Q_* = 2^{D_0 t} \le H^{1/128}.
+\end{equation}
+Here $n = n_j - 1$ for a sufficiently late index $j$ in~\eqref{eq:1}, \textbf{after} freezing the block. Pinning the first bit to zero gives a circuit for $U_n$ of size $s \le n H^{z/2}$. Indeed take $1/j < z/4$ and then absorb the bounded factors between the lengths and logarithms. We can take $n$ arbitrarily large subject to this.
+
+Use the wire width $B_* = \lceil H^{1/8} \rceil$, the spare order $\rsp = 2^{\lceil 4 \log H \rceil}$, and a group of processors
+\begin{equation}\label{eq:15}
+ \calI = \Z / B_* \Z
+      \times \F_2^{b_0 t} \times \F_2^{\lceil 4 \log H \rceil},
+   \qquad R = |\calI| = B_* 2^{b_0 t} \rsp .
+\end{equation}
+In particular $H^{33/8} \le R \le 4 H^{33/8 + 1/128}$. All these integer scales are computable by comparisons of integer powers. A fixed total order on each group, and lexicographic product order, identify the processors with $0, \ldots, R - 1$.
+
+At each processor the string of length $n$ has a fixed prefix, two local banks of $\lfloor n/10 \rfloor$ bits apiece, and one outgoing and one incoming bank for each offset in $\calI$. Reserve $A_0 = \lceil n / H^{1/16} \rceil$ prefix bits, divide what remains after the local banks equally among the $2R$ offset banks and put the remainder in the prefix. Write $A$ for the actual prefix length. Then $A_0 \le A < A_0 + 2R$, and each offset bank has length $\Theta(n / R)$. These positions are fixed independently of any prefix contents.
+
+Pair the local banks bitwise at each processor. Pair the outgoing bank for offset $v$ at $u$ with the incoming bank for $v$ at $u + v$, also bitwise, including $v = 0$. Each pair gets a single summed bit. For a vector $\calD$ of the $R$ prefixes define
+\begin{equation}\label{eq:16}
+           Z(\calD) = \sum_{\text{assignments to pairs}}
+                     \prod_{u \in \calI} U_n(x_u) \quad \text{in } \F_2,
+\end{equation}
+where $x_u$ is the string at $u$. This definition does not presuppose that any of the strings are valid programs.
+
+\subsection{The circuit representation of the same sum}\label{sec:circuit-rep}
+
+Substitute a copy of the supposed circuit for $U_n$ at every processor, using the construction in \S\ref{sec:conventions}. There is one distinct input site per input coordinate. A paired bit connects the corresponding two input legs. At each prefix coordinate attach a separate unary pin, for now leaving its \textbf{value} unspecified. The resulting base per processor has $O(n + s)$ sites and degree at most three before padding, and every bank edge joins different site types. A used input bit has an equality to its signal. An unused input has an all-ones termination that makes every paired assignment count exactly as in~\eqref{eq:16}.
+
+At each site type group the $B_*$ copies differing only in the first component of~\eqref{eq:15}. An internal edge has width $B_*$ with no shift. A paired bank edge has the same width with the cyclic permutation of the first coordinate absorbed at one endpoint and an XOR displacement on the remaining lane. A literal site receives the corresponding $B_*$-vector of prefix bits. The original local tables are thus stacks of fixed small tables with pins or cyclic shifts. Their entries are products of at most $O(B_*)$ simple tests. Padding as in \S\ref{sec:packing} gives $m = O(n + s) = O(n H^{z/2})$ base vertices, with one pin vertex per prefix coordinate. The initial network has
+\[
+            P_0 = m R / B_*, \qquad W_0 = B_* .
+\]
+For every choice of $\calD$, its value is exactly~\eqref{eq:16}. The equality uses pointwise circuit correctness, with no lower bound on the cost of taking several copies.
+
+By \S\ref{sec:packing} this contraction is a sum over lists of outer indices, called histories, and final shared labels. Each summand is a product of local contractions at terminal sites. There are $s_0 t$ common layout decisions, fixed by the histories. For every admitted history the total final width satisfies
+\begin{equation}\label{eq:17}
+       F_t = O(2^{-t} P_0 B_*) = O(R n H^{-z/2}) = o(R n).
+\end{equation}
+Here $2^{-t} \le 2 H^{-z}$. The number of hidden bits in any one terminal contraction is bounded by
+\begin{equation}\label{eq:18}
+       Q_*^2 (B_* + 1) \le 3 H^{9/64} \le H^{1/4}
+\end{equation}
+for sufficiently large $H$. A local contraction can therefore be evaluated by a deterministic parity sum on at most $2^{H^{1/4}}$ assignments. This is $n^{o(1)}$ since $H^{1/4} / \log n \to 0$. All finite maps have fixed descriptions and polynomial-time entry tests at the indicated widths. In particular any constant from the selected cheap width is fixed before taking $n$ large in~\eqref{eq:18}.
+
+\subsection{Placing a description in the prefixes}\label{sec:prefixes}
+
+We now construct one fixed deterministic program and a choice of prefixes for this program. The program uses the paired banks as data. The word ``guess'' below means that one prescribed part of a local bank holds the indicated bits of the assignment in~\eqref{eq:16}. Its twin holds the same bits. There is no nondeterminism in evaluating a processor on a given string.
+
+We give implementation details to bound every stored address, literal and message. All static plans can be chosen with unlimited preprocessing in the contradiction. They encode the supposed \textbf{one} circuit, the unweighted graphs, names and orderings of local computations, never tables of answers to growing contractions. Their internal consistency need only hold for the particular prefixes we install. The program carrying out the checks is fixed and independent of $n$. A record can be encoded by a fixed tag, binary integers in fixed-size fields with out-of-range codes rejected, and lists with lengths and then the prescribed fields. For numerical records at a position the estimates of \S\ref{sec:packing} allow $O(\log H)$ bits per field, since $t = O(\log H)$. A single global address, list length for a processor or partial energy score takes $O(H)$ bits. Implicit constants in these field sizes can be hardwired for the fixed block. One can take the powers of two immediately above all fixed constants and use a fixed multiple of $\lceil \log(H + 2) \rceil$ or $H$, respectively.
+
+Make an original base vertex, with \textbf{all} of its lanes, a unit of static allocation. Use the plan of \S\ref{sec:packing} for this vertex, with every reference to a group of spare indices stored once, including its shift and its order at the two ends. For each possible common layout string, include the addresses of requested records and the reverse lists needed to send them. The earlier dependency bounds give at most $Q_*$ representatives per original vertex, after increasing the constant in~\eqref{eq:14} beforehand. Each representative needs an absolute address only once, even if there are $\rsp$ different short numerical values across it. Terminal bases are indexed by an original base and some tags. We keep their terminal lists with that original base. All possible references for sending final labels can be stored at both ends in the same manner.
+
+For each base vertex count as weight the number of original pin vertices from which it might need data, counting also itself if a pin. Take the union over all layouts. Each weight and each pin's number of consumers are $O(Q_*)$ by the two bounds of \S\ref{sec:packing}. Thus the total is $O(A Q_*)$. Allocate pin vertices in nonincreasing weight order cyclically to the $R$ processors, then non-pins in nonincreasing weight order, continuing the cycle. Each processor receives at most $m/R + 1$ vertices and $A/R + 1$ pin vertices. In either of the two lists the difference between any two processor weight sums is at most the largest term. To see it, extend the list by zeros to whole rounds. The sum of the differences between the first and last terms of successive rounds is at most the first term of the whole list by telescoping. This bounds the possible difference between any two cyclic allocations. The allocated weight is therefore $O((A/R + 1) Q_*)$ per processor. We call these processors the static owners. All ordering and weight choices refer to \textbf{positions} of pins, before any actual values have been specified.
+
+Even allowing a factor $Q_*^4$ in place of $Q_*$ for nested lists and duplicates, a processor's plan and the static short-record traffic each fit within
+\begin{equation}\label{eq:19}
+ \begin{aligned}
+       O\!\left((m/R + 1) Q_*^4 (H + \rsp \log(H + 2))\right)
+       &\le O\!\left(n H^{z/2 - 1/8 + 4/128} \log(H + 2)\right) + H^{O(1)}\\
+       &= o(A).
+ \end{aligned}
+\end{equation}
+In the inequality use $R \ge B_* \rsp$ and $\rsp \ge H^4$. In the last line $z/2 \le 1/256$, so the power is at most $-23/256 < -1/16$. The long-address term in this estimate has \textbf{no} multiplier $\rsp$. All lists with actual bit data will be counted separately.
+
+\subsection{Checking one history and retrieving data}\label{sec:history}
+
+In the simulation branch processor zero guesses the $s_0 t$ common layout bits and broadcasts them. For that pattern, each motif has a single static owner of its proposed outer index at its substep. All these short indices can be guessed at once. Allocate the slots in static order, enforcing zero for unused slots and rejecting malformed indices; once the $s_0 t$-bit layout pattern is broadcast, each static owner reads its motif outer indices from the static-order slots designated for that layout pattern, with all inactive or trailing local-bank bits required to be zero. Static owners exchange the necessary numerical records in a single phase following their prescribed lists. In particular they can send the guessed earlier indices to all owners whose computations need them. This uses~\eqref{eq:19} at both senders and recipients. The current common pattern selects the unweighted topology. From the available earlier indices each owner recomputes its numerical lengths, checks its own admissions and constructs its terminal descriptions by following the ordered substeps. The global comparisons are separate. For every shrinking step each owner sums its contributions to the two layout scores and sends the two integer totals to processor zero. That processor checks the prescribed minimum and tie rule against every guessed layout. The number of bits in these totals, even including all senders, is $O(R H t)$ times a fixed constant. All broadcasts of such short decisions cost $H^{O(1)}$ bits. Induction over the substeps gives a unique layout pattern for an admitted sequence of indices. An index outside a specified range or a false layout cannot pass.
+
+For the actual prefix values, distribute the coordinate numbers $1, \ldots, A$ cyclically among $R$ gathering processors. Each processor sends its bit for each coordinate to the corresponding gatherer. Thus each sends $A$ bits and receives at most $A + R$ in a prescribed order. A gatherer sends the whole vector of $R$ values for a coordinate to the static owner of the symbolic pin. Each side handles at most $A/R + 1$ coordinates and needs at most $O((A/R + 1) H) = o(A)$ plan bits to do this. The fixed destinations and source orders suffice to group the vectors into bundles. The static owner can send the full vector to every possible consumer, which takes the components it needs. The outgoing cost is $O((A + R) Q_*)$ by the number of consumers per pin. The incoming cost satisfies the same bound by the weight allocation. Even $O((A + R) Q_*^4) = o(n)$. These actions read actual program and plan bits as ordinary data. They require no prior knowledge of what those bits mean as literals.
+
+\subsection{Balancing terminal work before guessing the labels}\label{sec:balancing-work}
+
+A terminal group is one terminal base with all its $\rsp$ spare indices. Its static owner now has a description for each job in the group, with incident field lengths, all needed literals, local references by ordinal, and numerical parameters of the fixed maps. It knows the translations and static owner and ordinal of each neighboring group. Before computing weights, reserve one fixed-length global header of $O(H)$ bits per group transition and use short lengths for the individual spare indices. Use fields for the neighboring static owner, its group ordinal and slot, a spare displacement and a destination processor number to fill in after balancing. Their lengths are already fixed. There are only a fixed number of transition slots per terminal base. The description need not include any bits of still-unknown summation variables.
+
+Give each group weight one plus its total description length, including routing information and literals, plus the sum of all incident shared label lengths. Every single weight is $H^{O(1)}$, since both the group size and all local data and widths have that bound. The part excluding shared labels is $o(n)$ per static owner by~\eqref{eq:19} and the literal estimates. In particular, for the total weight $T$,
+\begin{equation}\label{eq:20}
+  T = O\!\left(m Q_*^4 (H + \rsp \log(H + 2))
+                     + R A Q_*^4 + F_t\right) = o(R n).
+\end{equation}
+A shared label appears at its two endpoints, which is covered by the constant in this bound. No such label has yet been guessed.
+
+Order groups by static owner and then by the known local ordinal. Give a group with preceding cumulative weight $v$ to evaluation processor $\lfloor R v / T \rfloor$. Each evaluation processor receives at most $T / R$ plus the largest group weight. Indeed starting weights in one interval range over length $T / R$, and just the last group can overshoot. This is $o(n)$. Broadcast owner totals, followed by the local ordinal boundaries in each owner for these intervals (the $R$ contiguous evaluation intervals intersect the $R$ static-owner ranges in at most $2R - 1$ nonempty subintervals). Empty intervals have canonical encodings. This costs only $H^{O(1)}$ bits, even after duplicating $O(R^2 H)$ bits to all processors. Each end of a transition can now determine the other's evaluation owner.
+
+Send the descriptions from static to evaluation owners. These sends and receives are $o(n)$ at every processor by the two estimates just proved. Each evaluation owner at the source end of an oriented arc now guesses its shared label exactly once and sends it to the other end, using the prescribed group ordering and spare translation. Both endpoints know all lengths. One header for a transition suffices, including zero-length conventions. Again send, receive and local guess costs are $o(n)$ at every processor. This includes arcs whose two ends have the same owner, which can be copied locally. Each processor evaluates its own jobs by~\eqref{eq:18}, requiring every local parity to be one. Empty products are one. This implements the product of the terminal contractions over $\F_2$.
+
+\subsection{Physical banks, clock and the extra summand}\label{sec:banks}
+
+Here is a deterministic way to enforce every abstract exchange just used. Its prescribed messages at any one source have total length $o(n)$, and likewise at a destination. Concatenate by source and destination with any required inner headers included in that count. Stripe the bits of each such message in their original order cyclically over the $R$ relays. At the first hop each source-to-relay slot uses at most the source total divided by $R$, plus $O(R H)$ for one rounding and length field per destination. The second hop, with a relay sending pieces to their actual destinations, has the same bound by the destination total and one header per source. Thus each ordered pair uses
+\[
+                         o(n / R) + O(R H) = o(n / R)
+\]
+at each hop, since $R^2 H = o(n)$. The unique offset for each ordered pair supplies its two linked bank ends. Use fixed subregions for the finitely many phases and hops, including broadcasts. All indices for all stages were sent together, and scores for all stages together, so the number of phases is bounded independently of $n$. Each subregion can use a fixed fraction of its offset bank rounded down. The local bank has $\lfloor n/10 \rfloor$ paired bits, which suffices for the $o(n)$ guesses.
+
+Use fixed-width lengths in fixed order, including zero lengths. Check that every outgoing message has exactly its specified contents computed from local data and earlier incoming messages. Relays check forwarding, and destinations interleave pieces in order. Require all unused bits, including unused guesses and unused regions, to be zero. Reject an invalid length or overflow. The two linked bank ends in~\eqref{eq:16} already hold the same bit. Induction on the ordered exchanges proves that for prescribed valid guesses the message contents are unique. There is no free choice of length, padding, routing or make-up bits. The local guesses occupy only one side of a paired local bank, the other side adding no choice.
+
+In a separate first phase broadcast one branch bit from the local guesses of processor zero, with the same checks in both branches. For bit zero require every remaining free bit outside this forced broadcast and the branch bit to be zero, and accept. This gives exactly one assignment. For bit one perform the preceding checks and deterministic evaluations. On this branch every surviving assignment specifies one admitted history and one assignment of the shared labels. Conversely for each such pair the guessed layouts, short records, lengths, all copies and all messages are uniquely fixed through the local parity tests. The checks on that transcript accept precisely when the product of the local entries equals one. Thus the branch contributes exactly the compressed contraction.
+
+To see the time bound in the machine model, implement all steps as list scans. There are a bounded number of physical phases. The local length-$n$ input, the used messages, and the static plan have $O(n)$ bits. Each record gives rise to at most a fixed polynomial in $H$ subrecords or arithmetic operations. This follows from the $Q_*$ bounds on the actual dependency lists, fixed motif and refresh data, the $O(\log H)$ substeps up to fixed factors, and the group size in~\eqref{eq:15}. One can tabulate each layer before the next and use scans for every lookup, avoiding recursion over the full original graph. Each local assignment in~\eqref{eq:18} is also evaluated with polynomially many operations in $H$, using hardwired base tables. For any fixed exponent $a$, $H^a 2^{H^{1/4}} = n^{o(1)}$. In particular expanding per-record lists and loops on an intended transcript uses fewer than $n^2$ bits of work lists and fewer than $n^2$ per-record requests in aggregate for large $n$, before any sorting or lookup scans. Even performing a quadratic comparison scan over such lists for each request, and a complete tape scan per compared bit, stays below $n^{20}$ transitions for large $n$. Arithmetic on $O(H)$-bit words can use the elementary digit algorithms. This fits the clock $n^{200}$. A program rejects unless all specified tests complete successfully. On malformed transcripts a timeout also rejects. It suffices that all intended transcripts have the time bound.
+
+Finally choose $\calD$ by putting \textbf{the same fixed program} just described in each prefix with the processor number, parameters and its static plan. Use zero padding. This is possible by~\eqref{eq:19}, the gatherer bound and $H^{O(1)} = o(A)$. The program may include any of the fixed finite tables, however large, because $n$ can be taken arbitrarily large after they are fixed. No part of the plan was computed from the values of the symbolic pin bits. When read by the program those bits supply the actual literals, with no recursive program execution. The definition of $U$ itself has never changed.
+
+On these prefixes,~\eqref{eq:16} evaluates by its two branches to one plus the compressed contraction. The kernel identities show that this contraction equals the circuit version of~\eqref{eq:16}, which equals~\eqref{eq:16} by pointwise circuit correctness. Hence
+\[
+                     Z(\calD) = 1 + Z(\calD) \quad \text{in } \F_2,
+\]
+an impossibility. The assumed sequence~\eqref{eq:1} cannot exist.
+
+% ============================================================================
+\section{Quantifiers and the exact eventual comparison}\label{sec:quantifiers}
+% ============================================================================
+
+The negation used in~\eqref{eq:1} was the failure of an eventual strict lower bound for \textbf{every} positive exponent. Its contradiction proves the existence of $\sigma_0, N_0$ in Theorem~\ref{thm:main}. In particular the conventional assertion $\PP \not\subseteq \SIZE(n (\log n)^\sigma)$, where size classes absorb a constant factor, holds for example with $\sigma = \sigma_0 / 2$. Equivalently one can shrink the initially chosen exponent throughout the statement.
+
+For fixed integers $C, R \ge 1$, write $y = \log\log n$. Choose an integer $J \ge 1$ with $1/J \le \sigma_0$, set $k = R + 1$ and put $M = \lfloor y / J \rfloor$. When $y \ge 2 J k$, we have $M \ge k$ and $M \ge y / (2 J)$. In particular
+\[
+  2^{\sigma_0 y} \ge 2^M \ge \binom{M}{k}
+  = \prod_{i=0}^{k-1} \frac{M - i}{k - i}
+  \ge (M / k)^k \ge (y / (2 J k))^k .
+\]
+Each factor is at least $M / k$ because $i(M - k) \ge 0$. Thus $y \ge C (2 J k)^k$ suffices for the comparison. Beyond this threshold and $N_0$,
+\[
+         C_{B_2}(L_{\mathrm{joint}, n}) > n\, 2^{\sigma_0 y}
+                                           \ge C n y^R .
+\]
+There is no subtractive remainder or change of language. Taking $C = R = 10^{256} - 1$ is one instance. The varying exponent $1/j$ in~\eqref{eq:1} allowed the later lengths to absorb all dependence on the fixed earlier width. This proof does not identify an unconditional numerical positive logarithmic exponent.\qed
+
+% ============================================================================
+\begin{thebibliography}{Ope26c}
+
+\bibitem[LY22]{LY22}
+J.~Li and T.~Yang,
+\emph{$3.1n - o(n)$ circuit lower bounds for explicit functions},
+Proceedings of the 54th Annual ACM SIGACT Symposium on Theory of Computing (STOC 2022), 1180--1193;
+full version: Electronic Colloquium on Computational Complexity (ECCC), Report TR21-023, 2021.
+
+\bibitem[MS26a]{MS26a}
+O.~S.~Mishra and R.~Santhanam,
+\emph{An explicit $3.5n - o(n)$ size lower bound against general Boolean circuits},
+Electronic Colloquium on Computational Complexity (ECCC), Report TR26-260, October 2026.
+
+\bibitem[MS26b]{MS26b}
+O.~S.~Mishra and R.~Santhanam,
+\emph{An explicit $4n - O(\log n)$ size lower bound against general Boolean circuits},
+STOC 2027 submission \#1241, November 2026.
+
+\bibitem[MSW26]{MSW26}
+S.~McGuire, S.~Schlesinger, and R.~Williams,
+\emph{Explicit functions requiring larger than $4.5n$ size circuits},
+STOC 2027 submission \#1432, November 2026.
+
+\bibitem[Ope26b]{Ope26b}
+OpenAI,
+\emph{Euclidean geometry in the asymptotic spectrum of tensors},
+OpenAI Math Release preprint, November 24, 2026.
+
+\bibitem[Ope26c]{Ope26c}
+OpenAI,
+\emph{The matrix multiplication exponent is nine fourths},
+OpenAI Math Release preprint, November 24, 2026.
+
+\bibitem[Str88]{Str88}
+V.~Strassen,
+\emph{The asymptotic spectrum of tensors},
+Journal f\"ur die reine und angewandte Mathematik \textbf{384} (1988), 102--152.
+
+\bibitem[Wil26]{Wil26}
+R.~Williams,
+\emph{A simpler superlinear circuit lower bound for linear space},
+preprint, December 13, 2026.
+
+\end{thebibliography}
+
+\end{document}
